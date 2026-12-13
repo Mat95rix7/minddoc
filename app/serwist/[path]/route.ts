@@ -9,6 +9,6 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
     { url: "/", revision },
     { url: "/~offline", revision },
   ],
-  swSrc: "src/app/sw.ts",
+  swSrc: "app/sw.ts",
   useNativeEsbuild: true,
 });
