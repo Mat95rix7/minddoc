@@ -1,0 +1,53 @@
+import Link from "next/link";
+import type { Person } from "@/data/types";
+import { formatDate, formatLeft, progress, STATUS_STYLE, type DocView } from "@/lib/format";
+
+export function Avatar({ person, size = 44 }: { person?: Person; size?: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid flex-none place-items-center rounded-full font-display text-white"
+      style={{ width: size, height: size, background: person?.color ?? "#5B6663", fontSize: size * 0.4 }}
+    >
+      {person?.firstName.charAt(0).toUpperCase() ?? "?"}
+    </div>
+  );
+}
+
+export function StatusBadge({ v }: { v: DocView }) {
+  return (
+    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[v.status].badge}`}>
+      {formatLeft(v.daysLeft)}
+    </span>
+  );
+}
+
+export function DocCard({ v, href, showPerson = true }: { v: DocView; href?: string; showPerson?: boolean }) {
+  const body = (
+    <div className="rounded-2xl bg-white p-4 shadow-[0_1px_0_#E4DED4]">
+      <div className="flex items-center gap-3.5">
+        {showPerson && <Avatar person={v.person} />}
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">{v.label}</div>
+          <div className="truncate text-[13px] text-mute">
+            {showPerson && v.person ? `${v.person.firstName} · ` : ""}expire le {formatDate(v.doc.expiryDate)}
+          </div>
+        </div>
+        <StatusBadge v={v} />
+      </div>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#ECE7DE]">
+        <div className={`h-full rounded-full ${STATUS_STYLE[v.status].bar}`} style={{ width: `${progress(v) * 100}%` }} />
+      </div>
+    </div>
+  );
+  return href ? <Link href={href} className="block">{body}</Link> : body;
+}
+
+export function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="mb-2 mt-6 text-[13px] font-semibold uppercase tracking-wider text-mute">{children}</h2>;
+}
+
+export const btnPrimary =
+  "flex h-[52px] w-full items-center justify-center rounded-2xl bg-brand text-base font-semibold text-white disabled:opacity-40";
+export const btnOutline =
+  "flex h-[52px] w-full items-center justify-center rounded-2xl border-[1.5px] border-brand bg-white text-base font-semibold text-brand";
