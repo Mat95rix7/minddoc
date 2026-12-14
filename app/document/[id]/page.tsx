@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import { Suspense } from "react";
 import { useParams } from "next/navigation";
 import { useDocuments } from "@/data/hooks";
 import { DocumentForm } from "@/components/DocumentForm";
 
-export default function EditDocumentPage() {
+function EditDocumentContent() {
   const { id } = useParams<{ id: string }>();
   const docs = useDocuments();
 
@@ -21,4 +22,12 @@ export default function EditDocumentPage() {
   }
 
   return <DocumentForm key={editing.id} initialPerson={editing.personId} editing={editing} />;
+}
+
+export default function EditDocumentPage() {
+  return (
+    <Suspense fallback={<p className="text-mute">Chargement…</p>}>
+      <EditDocumentContent />
+    </Suspense>
+  );
 }
