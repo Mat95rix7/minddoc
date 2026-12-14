@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
+import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
 import { sortPeople } from "@/domain";
 import { useAuth } from "@/components/AuthProvider";
 import { firebase } from "@/lib/firebase";
@@ -49,46 +49,56 @@ export function usePeople() {
 
 export const useDocuments = () => useFamilyCollection<IdDocument>("documents", normalizeDocument);
 
-// --- Nom affiché : choisi par chacun, enregistré uniquement sur cet appareil (rien dans Firestore). ---
-const listeners = new Set<() => void>();
-const nameKey = (uid: string) => `minddoc.displayName.${uid}`;
-
-function readName(uid: string) {
-  try {
-    return localStorage.getItem(nameKey(uid)) ?? "";
-  } catch {
-    return "";
-  }
-}
+// --- Nom affiché : choisi par chacun, synchronisé entre appareils via families/{uid}/settings/profile. ---
+const profileRef = (uid: string) => doc(firebase().db, "families", uid, "settings", "profile");
+const legacyKey = (uid: string) => `minddoc.displayName.${uid}`; // ancien stockage local (migration)
 
 /**
- * Enregistre le nom sur cet appareil ; une valeur vide revient au nom du compte Google.
- * Retourne false si le stockage local est indisponible : l'écran peut alors le signaler.
+ * Enregistre le nom dans Firestore ; une valeur vide revient au nom du compte Google.
+ * Ne pas attendre la promesse pour mettre l'interface à jour : hors ligne, elle ne se
+ * résout qu'au retour du réseau (le cache local reflète déjà l'écriture).
  */
-export function setLocalDisplayName(uid: string, name: string): boolean {
-  const clean = name.trim().slice(0, 60);
-  let stored = true;
-  try {
-    if (clean) localStorage.setItem(nameKey(uid), clean);
-    else localStorage.removeItem(nameKey(uid));
-  } catch {
-    stored = false; // navigation privée, quota ou stockage désactivé
-  }
-  listeners.forEach((l) => l());
-  return stored;
+export function setDisplayName(uid: string, name: string): Promise<void> {
+  return setDoc(profileRef(uid), { displayName: name.trim().slice(0, 60) }, { merge: true });
 }
 
-function subscribe(cb: () => void) {
-  listeners.add(cb);
-  window.addEventListener("storage", cb); // autres onglets
-  return () => { listeners.delete(cb); window.removeEventListener("storage", cb); };
-}
-
-/** Nom choisi sur cet appareil, sinon nom du compte Google, sinon e-mail. */
+/** Nom choisi (synchronisé), sinon nom du compte Google, sinon e-mail. */
 export function useDisplayName() {
   const { user } = useAuth();
   const uid = user?.uid;
-  const custom = useSyncExternalStore(subscribe, () => (uid ? readName(uid) : ""), () => "");
+  const [state, setState] = useState<{ uid: string; value: string }>();
+
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(
+      profileRef(uid),
+      (snap) => {
+        const remote = snap.get("displayName");
+        if (typeof remote === "string") {
+          setState({ uid, value: remote });
+          return;
+        }
+        // Migration unique : reprend le nom enregistré auparavant sur cet appareil.
+        let legacy = "";
+        try {
+          legacy = localStorage.getItem(legacyKey(uid)) ?? "";
+        } catch {
+          // stockage local indisponible : rien à migrer
+        }
+        if (legacy) {
+          setDisplayName(uid, legacy)
+            .then(() => {
+              try { localStorage.removeItem(legacyKey(uid)); } catch {}
+            })
+            .catch((e) => console.warn("[profil] migration du nom impossible", e));
+        }
+        setState({ uid, value: legacy });
+      },
+      (err) => console.error("Firestore (profil)", err),
+    );
+  }, [uid]);
+
+  const custom = state && state.uid === uid ? state.value : "";
   const name = custom || user?.displayName || user?.email || "";
   return { name, custom };
 }

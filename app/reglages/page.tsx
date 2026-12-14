@@ -4,7 +4,7 @@ import { repo } from "@/data/repo";
 import { DataError } from "@/data/errors";
 import { useAuth } from "@/components/AuthProvider";
 import { Feedback, type FeedbackStatus } from "@/components/Feedback";
-import { setLocalDisplayName, useDisplayName } from "@/data/hooks";
+import { setDisplayName, useDisplayName } from "@/data/hooks";
 import { downloadFile } from "@/lib/ics";
 import { btnOutline, SectionTitle } from "@/components/ui";
 
@@ -12,18 +12,14 @@ function NameForm({ uid, initial }: { uid: string; initial: string }) {
   const [draft, setDraft] = useState<string | null>(null); // null = pas encore modifié
   const [saved, setSaved] = useState<"idle" | "ok" | "error">("idle");
   const value = draft ?? initial;
-  // const [value, setValue] = useState(initial);
-  // const [saved, setSaved] = useState<"idle" | "ok" | "error">("idle");
-  // useEffect(() => { setValue(initial); }, [initial]);
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        // setSaved(setLocalDisplayName(uid, value) ? "ok" : "error");
-        const ok = setLocalDisplayName(uid, value);
-        setSaved(ok ? "ok" : "error");
-        if (ok) setDraft(null);
+        setSaved("ok");
+        setDraft(null);
+        setDisplayName(uid, value).catch(() => setSaved("error"));
       }}
     >
       <label htmlFor="dn" className="text-sm font-semibold">Nom affiché</label>
