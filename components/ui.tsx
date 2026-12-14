@@ -53,3 +53,36 @@ export const btnPrimary =
   "flex h-[52px] w-full items-center justify-center rounded-2xl bg-brand text-base font-semibold text-white disabled:opacity-40";
 export const btnOutline =
   "flex h-[52px] w-full items-center justify-center rounded-2xl border-[1.5px] border-brand bg-white text-base font-semibold text-brand";
+
+export function Select({
+  id, label, value, onChange, children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative">
+      <select
+        id={id}
+        name={id}
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-12 w-full appearance-none rounded-xl border-[1.5px] border-line bg-white pl-3 pr-10 text-base font-medium text-ink"
+      >
+        {children}
+      </select>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-mute"
+        fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </div>
+  );
+}

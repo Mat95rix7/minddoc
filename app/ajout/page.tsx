@@ -11,7 +11,7 @@ import { repo } from "@/data/repo";
 import { formatDate } from "@/lib/format";
 import { useToday } from "@/lib/useToday";
 import { Feedback } from "@/components/Feedback";
-import { btnPrimary, SectionTitle } from "@/components/ui";
+import { btnPrimary, SectionTitle, Select } from "@/components/ui";
 
 const chip = (on: boolean) =>
   `min-h-11 rounded-full border-[1.5px] px-4 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line bg-white text-ink"}`;
@@ -82,7 +82,7 @@ function Form({ initialPerson }: { initialPerson: string | null }) {
       <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-brand">‹ Annuler</Link>
       <h1 className="mt-1 font-display text-3xl">Nouveau document</h1>
 
-      <SectionTitle>Type</SectionTitle>
+      {/* <SectionTitle>Type</SectionTitle>
       <div className="flex flex-wrap gap-2">
         {DOCUMENT_TYPE_LIST.map((t) => (
           <button key={t.id} type="button" aria-pressed={type === t.id} className={chip(type === t.id)}
@@ -100,7 +100,42 @@ function Form({ initialPerson }: { initialPerson: string | null }) {
             {p.firstName}
           </button>
         ))}
-      </div>
+      </div> */}
+
+      <SectionTitle>Type</SectionTitle>
+        <Select
+          id="doc-type"
+          label="Type de document"
+          value={type}
+          onChange={(v) => {
+            const t = v as DocumentTypeId;
+            setType(t);
+            setFormError(null);
+            suggest(t, issue, !!person?.isChild);
+          }}
+        >
+          {DOCUMENT_TYPE_LIST.map((t) => (
+            <option key={t.id} value={t.id}>{t.label}</option>
+          ))}
+        </Select>
+
+        <SectionTitle>Pour qui</SectionTitle>
+        <Select
+          id="doc-person"
+          label="Personne concernée"
+          value={personId}
+          onChange={(id) => {
+            setChosen(id);
+            setFormError(null);
+            suggest(type, issue, !!people.find((p) => p.id === id)?.isChild);
+          }}
+        >
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.firstName}{p.isChild ? " (enfant)" : ""}
+            </option>
+          ))}
+        </Select>
 
       <SectionTitle>Date d&apos;émission (facultatif)</SectionTitle>
       <input id="issue-date" name="issueDate" type="date" autoComplete="off" aria-label="Date d'émission"
