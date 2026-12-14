@@ -9,7 +9,7 @@ import { downloadFile } from "@/lib/ics";
 import { btnOutline, SectionTitle } from "@/components/ui";
 
 function NameForm({ uid, initial }: { uid: string; initial: string }) {
-  const [draft, setDraft] = useState<string | null>(null); // null = pas encore modifié
+  const [draft, setDraft] = useState<string | null>(null);
   const [saved, setSaved] = useState<"idle" | "ok" | "error">("idle");
   const value = draft ?? initial;
   return (
@@ -19,23 +19,25 @@ function NameForm({ uid, initial }: { uid: string; initial: string }) {
         e.preventDefault();
         setSaved("ok");
         setDraft(null);
-        setDisplayName(uid, value).catch(() => setSaved("error"));
+        setDisplayName(uid, value).catch((error) => {
+          console.error("[profil] enregistrement du nom", error);
+          setSaved("error");
+        });
       }}
     >
       <label htmlFor="dn" className="text-sm font-semibold">Nom affiché</label>
       <input id="dn" name="displayName" autoComplete="name" aria-describedby="dn-help" value={value} maxLength={60}
-        // onChange={(e) => { setValue(e.target.value); setSaved("idle"); }}
         onChange={(e) => { setDraft(e.target.value); setSaved("idle"); }}
         placeholder="Ex. Famille Martin" className="h-12 rounded-xl border-[1.5px] border-line bg-white px-3 text-base" />
       <p id="dn-help" className="text-[13px] text-mute">
-        Enregistré uniquement sur cet appareil. Laissez vide pour reprendre le nom du compte Google.
+        Synchronisé sur tous vos appareils. Laissez vide pour reprendre le nom du compte Google.
       </p>
       <button type="submit" className={btnOutline}>Enregistrer le nom</button>
       {saved !== "idle" && (
         <p role={saved === "error" ? "alert" : "status"}
           className={`text-sm ${saved === "error" ? "font-medium text-[#9A1F17]" : "text-mute"}`}>
           {saved === "error"
-            ? "Impossible d'enregistrer ce nom : le stockage local de cet appareil est indisponible ou plein."
+            ? "Impossible d'enregistrer ce nom. Vérifiez votre connexion puis réessayez."
             : "Nom enregistré."}
         </p>
       )}
