@@ -1,4 +1,5 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
+import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 import { Auth, connectAuthEmulator, getAuth } from "firebase/auth";
 import {
   connectFirestoreEmulator, getFirestore, initializeFirestore,
@@ -12,7 +13,47 @@ const config = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+const REQUIRED_KEYS = ["apiKey", "authDomain", "projectId", "appId"] as const;
+
 let cached: { app: FirebaseApp; auth: Auth; db: Firestore } | undefined;
+
+/** Évite un écran « Connexion… » sans fin quand .env.local est absent ou incomplet. */
+function assertConfig() {
+  const missing = REQUIRED_KEYS.filter((key) => !config[key]);
+  if (missing.length > 0) {
+    throw new Error(
+      `Configuration Firebase incomplète (${missing.join(", ")}). Renseignez .env.local à partir de .env.example.`,
+    );
+  }
+}
+
+/**
+ * App Check protège Firestore/Auth contre les appelants qui ne passent pas par l'application.
+ * Il n'est initialisé que si une clé reCAPTCHA v3 est fournie : l'application reste utilisable
+ * sans, et l'émulateur local n'a pas besoin de reCAPTCHA.
+ */
+function initAppCheck(app: FirebaseApp) {
+  const siteKey = process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY;
+  if (!siteKey || process.env.NEXT_PUBLIC_USE_EMULATORS === "true") return;
+  if (typeof window === "undefined") return;
+
+  const debugToken = process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN;
+  if (debugToken && process.env.NODE_ENV !== "production") {
+    (globalThis as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
+      debugToken === "true" ? true : debugToken;
+  }
+
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (error) {
+    // Déjà initialisé (rechargement à chaud) ou configuration refusée : ne pas bloquer l'application,
+    // mais laisser une trace utile si App Check est appliqué dans la console Firebase.
+    console.warn("[firebase] App Check non initialisé", error);
+  }
+}
 
 /**
  * Initialisation paresseuse : n'est appelée que dans le navigateur (effets, gestionnaires),
@@ -20,7 +61,10 @@ let cached: { app: FirebaseApp; auth: Auth; db: Firestore } | undefined;
  */
 export function firebase() {
   if (cached) return cached;
+  assertConfig();
   const app = getApps().length ? getApp() : initializeApp(config);
+  // App Check doit être prêt avant le premier appel à Firestore ou Auth.
+  initAppCheck(app);
   const auth = getAuth(app);
 
   let db: Firestore;
@@ -30,8 +74,11 @@ export function firebase() {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
       ignoreUndefinedProperties: true,
     });
-  } catch {
-    db = getFirestore(app); // déjà initialisé (rechargement à chaud en développement)
+    } catch (error) {
+    if (process.env.NODE_ENV !== "production") {
+      console.warn("[firebase] Firestore déjà initialisé, réutilisation", error);
+    }
+    db = getFirestore(app);
   }
 
   if (process.env.NEXT_PUBLIC_USE_EMULATORS === "true") {

@@ -1,9 +1,8 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
-  GoogleAuthProvider, isSignInWithEmailLink, onAuthStateChanged, RecaptchaVerifier, sendSignInLinkToEmail,
-  signInWithEmailLink, signInWithPhoneNumber, signInWithPopup, signOut as fbSignOut,
-  type ConfirmationResult, type User,
+  GoogleAuthProvider, isSignInWithEmailLink, onAuthStateChanged, sendSignInLinkToEmail,
+  signInWithEmailLink, signInWithPopup, signOut as fbSignOut, type User,
 } from "firebase/auth";
 import { firebase } from "@/lib/firebase";
 
@@ -12,9 +11,6 @@ interface AuthCtx {
   loading: boolean;
   signInGoogle: () => Promise<void>;
   sendLink: (email: string) => Promise<void>;
-  /** Envoie un code par SMS (numéro au format international). `box` accueille le reCAPTCHA invisible. */
-  sendSms: (phone: string, box: HTMLElement) => Promise<void>;
-  confirmSms: (code: string) => Promise<void>;
   signOut: () => Promise<void>;
   /** Dernière erreur de synchronisation Firestore (code), ou null si tout va bien. */
   syncError: string | null;
@@ -23,11 +19,38 @@ interface AuthCtx {
   linkError: string | null;
   /** Message de réussite affiché brièvement après une connexion. */
   notice: string | null;
+  /** Configuration Firebase absente ou invalide, à afficher à la place de l'écran de connexion. */
+  configError: string | null;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
-const EMAIL_KEY = "papiers.emailForSignIn";
+const EMAIL_KEY = "minddoc.emailForSignIn";
 let linkInFlight = false; // évite le double appel du mode développement (React StrictMode)
+
+/** Le stockage local peut échouer (navigation privée, quota) : l'authentification ne doit pas en dépendre. */
+function readStoredEmail(): string | null {
+  try {
+    return localStorage.getItem(EMAIL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeEmail(email: string) {
+  try {
+    localStorage.setItem(EMAIL_KEY, email);
+  } catch {
+    /* le prompt de secours demandera l'adresse au retour du lien */
+  }
+}
+
+function clearStoredEmail() {
+  try {
+    localStorage.removeItem(EMAIL_KEY);
+  } catch {
+    /* rien à faire : l'e-mail n'est pas indispensable après connexion */
+  }
+}
 
 export function useAuth() {
   const c = useContext(Ctx);
@@ -54,37 +77,80 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const smsRef = useRef<ConfirmationResult | null>(null);
+  const [configError, setConfigError] = useState<string | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function announce(text: string) {
     setNotice(text);
-    setTimeout(() => setNotice(null), 6000);
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 6000);
   }
 
   useEffect(() => {
-    const { auth } = firebase();
+    return () => {
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    };
+  }, []);
 
-    // Retour depuis le lien reçu par e-mail
-    if (isSignInWithEmailLink(auth, window.location.href) && !linkInFlight) {
-      linkInFlight = true;
-      const email = localStorage.getItem(EMAIL_KEY) ?? window.prompt("Confirmez votre adresse e-mail") ?? "";
-      track("Connexion par lien e-mail", () => signInWithEmailLink(auth, email, window.location.href))
-        .then(() => {
-          localStorage.removeItem(EMAIL_KEY);
-          announce("Connecté par lien e-mail.");
-        })
-        .catch((e: { code?: string }) => setLinkError(e.code ?? "unknown"))
-        .finally(() => {
+  useEffect(() => {
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
+
+    try {
+      const { auth } = firebase();
+
+      // Retour depuis le lien reçu par e-mail
+      if (isSignInWithEmailLink(auth, window.location.href) && !linkInFlight) {
+        linkInFlight = true;
+        const email = (readStoredEmail() ?? window.prompt("Confirmez votre adresse e-mail") ?? "").trim();
+        if (!email) {
           linkInFlight = false;
-          window.history.replaceState(null, "", window.location.pathname); // retire le code à usage unique de l'URL
-        });
+          // Différé : le message est affiché après le montage, sans rendu en cascade dans l'effet.
+          queueMicrotask(() => setLinkError("auth/missing-email"));
+        } else {
+          track("Connexion par lien e-mail", () => signInWithEmailLink(auth, email, window.location.href))
+            .then(() => {
+              clearStoredEmail();
+              announce("Connecté par lien e-mail.");
+            })
+            .catch((e: { code?: string }) => setLinkError(e.code ?? "unknown"))
+            .finally(() => {
+              linkInFlight = false;
+              try {
+                window.history.replaceState(null, "", window.location.pathname); // retire le code à usage unique de l'URL
+              } catch {
+                /* l'URL reste inchangée : sans gravité */
+              }
+            });
+        }
+      }
+
+      unsubscribe = onAuthStateChanged(auth, (u) => {
+        console.info(`[auth] état : ${u ? `connecté (${u.providerData[0]?.providerId ?? "?"})` : "déconnecté"}`);
+        setUser(u);
+        setSyncError(null);
+        // Ne pas effacer une erreur de lien quand l'état initial « déconnecté » arrive après
+        // l'échec de validation (le message doit rester visible).
+        if (u) setLinkError(null);
+        setLoading(false);
+      });
+    } catch (error) {
+      console.error("[firebase] initialisation impossible", error);
+      const message =
+        error instanceof Error ? error.message : "Impossible d'initialiser Firebase.";
+      // Différé : l'initialisation est un système externe, le rendu ne doit pas être
+      // déclenché synchroniquement depuis le corps de l'effet.
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setConfigError(message);
+        setLoading(false);
+      });
     }
 
-    return onAuthStateChanged(auth, (u) => {
-      console.info(`[auth] état : ${u ? `connecté (${u.providerData[0]?.providerId ?? "?"})` : "déconnecté"}`);
-      setUser(u);
-      setLoading(false);
-    });
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, []);
 
   const value: AuthCtx = {
@@ -100,36 +166,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await track("Envoi du lien e-mail", () =>
         sendSignInLinkToEmail(firebase().auth, email, { url: window.location.origin, handleCodeInApp: true }),
       );
-      localStorage.setItem(EMAIL_KEY, email);
+      // Après l'envoi : une panne de stockage ne doit pas faire croire que l'e-mail n'est pas parti.
+      storeEmail(email);
     },
-    sendSms: async (phone, box) => {
-      const { auth } = firebase();
-      await track("Envoi du SMS", async () => {
-        // Un élément neuf à chaque essai : reCAPTCHA refuse de se rendre deux fois dans le même élément.
-        const el = document.createElement("div");
-        box.appendChild(el);
-        const verifier = new RecaptchaVerifier(auth, el, { size: "invisible" });
-        try {
-          smsRef.current = await signInWithPhoneNumber(auth, phone, verifier);
-        } finally {
-          verifier.clear();
-          el.remove();
-        }
-      });
+    signOut: async () => {
+      await track("Déconnexion", () => fbSignOut(firebase().auth));
+      setLinkError(null);
     },
-    confirmSms: async (code) => {
-      await track("Validation du code SMS", async () => {
-        if (!smsRef.current) throw { code: "auth/missing-verification-code" };
-        await smsRef.current.confirm(code);
-        smsRef.current = null;
-      });
-      announce("Connecté par SMS.");
-    },
-    signOut: () => track("Déconnexion", () => fbSignOut(firebase().auth)),
     syncError,
     setSyncError,
     linkError,
     notice,
+    configError,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

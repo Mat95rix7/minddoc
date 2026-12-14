@@ -1,16 +1,17 @@
 "use client";
-import { computeReminderDates, daysBetween, todayISO } from "@/domain";
+import { computeReminderDates, daysBetween } from "@/domain";
 import { useDocuments, usePeople } from "@/data/hooks";
 import { buildViews, formatDate, formatIn, STATUS_STYLE } from "@/lib/format";
 import { buildICS, downloadFile, type IcsEvent } from "@/lib/ics";
+import { useToday } from "@/lib/useToday";
 import { btnOutline, SectionTitle } from "@/components/ui";
 
 export default function Reminders() {
   const people = usePeople();
   const docs = useDocuments();
-  if (!people || !docs) return <p className="text-mute">Chargement…</p>;
+  const today = useToday();
+  if (!people || !docs || !today) return <p className="text-mute">Chargement…</p>;
 
-  const today = todayISO();
   const views = buildViews(docs, people, today);
   const items = views
     .flatMap((v) => computeReminderDates(v.doc.type, v.doc.expiryDate).filter((d) => d >= today).map((date) => ({ v, date })))
@@ -23,7 +24,7 @@ export default function Reminders() {
       title: `${v.label}${v.person ? ` de ${v.person.firstName}` : ""} : à renouveler`,
       description: `Expire le ${formatDate(v.doc.expiryDate)}. Pensez aux délais de renouvellement.`,
     }));
-    downloadFile("papiers-rappels.ics", buildICS(events), "text/calendar");
+    downloadFile("minddoc-rappels.ics", buildICS(events), "text/calendar");
   }
 
   return (
@@ -40,7 +41,9 @@ export default function Reminders() {
               <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 flex-none rounded-full ${STATUS_STYLE[v.status].dot}`} />
               <div>
                 <div className="font-semibold">{v.label}{v.person ? ` · ${v.person.firstName}` : ""}</div>
-                <div className="text-[13px] text-mute">{formatDate(date)} · {formatIn(daysBetween(today, date))}</div>
+                <div className="text-[13px] text-mute">
+                  <time dateTime={date}>{formatDate(date)}</time> · {formatIn(daysBetween(today, date))}
+                </div>
               </div>
             </li>
           ))}
@@ -48,7 +51,7 @@ export default function Reminders() {
       )}
 
       <SectionTitle>Être prévenu</SectionTitle>
-      <button onClick={exportCalendar} disabled={items.length === 0} className={`${btnOutline} disabled:opacity-40`}>
+      <button type="button" onClick={exportCalendar} disabled={items.length === 0} className={`${btnOutline} disabled:opacity-40`}>
         Ajouter à mon agenda (.ics)
       </button>
       <p className="mt-2 text-[13px] text-mute">

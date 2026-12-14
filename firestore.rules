@@ -1,4 +1,5 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -7,26 +8,67 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == familyId;
     }
 
+    function isISODate(value) {
+      // La forme et les bornes évidentes ; le client vérifie aussi que la date existe réellement
+      // (29 février, 30 février…), ce qui demanderait des calculs de calendrier côté règles.
+      // Les années 0000-0099 sont exclues : JavaScript les interprète comme 1900-1999,
+      // donc le client les refuserait et le document deviendrait illisible.
+      return value is string
+        && value.matches(
+          '^(0[1-9][0-9]{2}|[1-9][0-9]{3})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+        );
+    }
+
+    // Mêmes contraintes que data/schema.ts : identifiants sûrs dans les URL et les chemins Firestore.
+    function isValidId(value) {
+      return value is string
+        && value.size() > 0
+        && value.size() <= 128
+        && value.matches('^[A-Za-z0-9_-]+$');
+    }
+
+    function validPerson(data, personId) {
+      return data.keys().hasAll(['id', 'firstName', 'isChild', 'color'])
+        && data.keys().hasOnly(['id', 'firstName', 'isChild', 'color'])
+        && isValidId(data.id)
+        && data.id == personId
+        && data.firstName is string
+        && data.firstName.size() > 0
+        && data.firstName.size() <= 60
+        && data.isChild is bool
+        && data.color is string
+        && data.color.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function validDocument(data, docId) {
+      return data.keys().hasAll(['id', 'personId', 'type', 'expiryDate', 'nextReminderAt'])
+        && data.keys().hasOnly([
+          'id', 'personId', 'type', 'issueDate', 'expiryDate', 'nextReminderAt'
+        ])
+        && isValidId(data.id)
+        && data.id == docId
+        && isValidId(data.personId)
+        && data.type in [
+          'passport', 'national_id', 'driving_license',
+          'residence_permit', 'visa', 'other'
+        ]
+        && isISODate(data.expiryDate)
+        && (!data.keys().hasAny(['issueDate'])
+          || data.issueDate == null
+          || (isISODate(data.issueDate) && data.issueDate <= data.expiryDate))
+        && (data.nextReminderAt == null || isISODate(data.nextReminderAt));
+    }
+
     match /families/{familyId}/people/{personId} {
       allow read, delete: if isOwner(familyId);
       allow create, update: if isOwner(familyId)
-        && request.resource.data.keys().hasOnly(['id', 'firstName', 'isChild', 'color'])
-        && request.resource.data.id == personId
-        && request.resource.data.firstName is string
-        && request.resource.data.firstName.size() > 0
-        && request.resource.data.firstName.size() <= 60
-        && request.resource.data.isChild is bool;
+        && validPerson(request.resource.data, personId);
     }
 
     match /families/{familyId}/documents/{docId} {
       allow read, delete: if isOwner(familyId);
       allow create, update: if isOwner(familyId)
-        && request.resource.data.keys().hasOnly(['id', 'personId', 'type', 'issueDate', 'expiryDate', 'nextReminderAt'])
-        && request.resource.data.id == docId
-        && request.resource.data.personId is string
-        && request.resource.data.type in ['passport', 'national_id', 'driving_license', 'residence_permit', 'visa', 'other']
-        && request.resource.data.expiryDate is string
-        && request.resource.data.expiryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+        && validDocument(request.resource.data, docId);
     }
 
     // Tout le reste est interdit.

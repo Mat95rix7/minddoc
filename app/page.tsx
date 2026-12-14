@@ -1,42 +1,46 @@
 "use client";
 import Link from "next/link";
-import { todayISO } from "@/domain";
+import { parseISO } from "@/domain";
 import { useDisplayName, useDocuments, usePeople } from "@/data/hooks";
 import { repo } from "@/data/repo";
 import { buildViews, formatIn } from "@/lib/format";
+import { useToday } from "@/lib/useToday";
 import { btnOutline, btnPrimary, DocCard, SectionTitle } from "@/components/ui";
 
-const DATE_FMT = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const DATE_FMT = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
+});
 
 export default function Dashboard() {
   const { name } = useDisplayName();
   const people = usePeople();
   const docs = useDocuments();
-  if (!people || !docs) return <p className="text-mute">Chargement…</p>;
+  const today = useToday();
+  if (!people || !docs || !today) return <p className="text-mute">Chargement…</p>;
 
   if (people.length === 0) {
     return (
       <div className="flex flex-col gap-4 pt-6">
-        <h1 className="font-display text-3xl leading-tight">Bienvenue sur Papiers</h1>
+        <h1 className="font-display text-3xl leading-tight">Bienvenue sur MindDoc</h1>
         <p className="text-mute">
-          Suivez les dates d&apos;expiration des papiers d&apos;identité de toute la famille et recevez des rappels bien avant qu&apos;il ne soit trop tard.
-          Vos données restent sur cet appareil et nous ne stockons jamais les numéros de documents.
+          Suivez les dates d&apos;expiration des documents d&apos;identité de toute la famille et recevez des rappels bien avant qu&apos;il ne soit trop tard.
+          Vos données sont synchronisées avec votre compte et restent accessibles hors ligne. Nous ne stockons jamais les numéros de documents.
         </p>
         <Link href="/famille" className={btnPrimary}>Ajouter une première personne</Link>
-        <button onClick={() => repo.seedDemo()} className={btnOutline}>Essayer avec des données de démo</button>
+        <button type="button" onClick={() => repo.seedDemo()} className={btnOutline}>Essayer avec des données de démo</button>
       </div>
     );
   }
 
   const firstName = (name.includes("@") ? name.split("@")[0] : name).split(" ")[0];
-  const views = buildViews(docs, people, todayISO());
+  const views = buildViews(docs, people, today);
   const attention = views.filter((v) => v.status !== "valid");
   const fine = views.filter((v) => v.status === "valid");
   const first = attention[0];
 
   return (
     <div>
-      <p className="text-[13px] capitalize text-mute">{DATE_FMT.format(new Date())}</p>
+      <p className="text-[13px] capitalize text-mute">{DATE_FMT.format(parseISO(today))}</p>
       <h1 className="font-display text-3xl leading-tight">Bonjour{firstName ? ` ${firstName}` : ""}</h1>
 
       <section className="mt-5 rounded-3xl bg-brand p-5 text-white">

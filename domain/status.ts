@@ -23,14 +23,6 @@ export function getStatus(
   return { status: "valid", daysLeft };
 }
 
-/** Correspondance statut -> couleur du tableau de bord. */
-export const STATUS_COLOR: Record<DocumentStatus, "green" | "orange" | "red"> = {
-  valid: "green",
-  soon: "orange",
-  urgent: "red",
-  expired: "red",
-};
-
 /** Pré-remplit la date d'expiration à partir de la date d'émission (suggestion modifiable). */
 export function suggestExpiry(
   type: DocumentTypeId,

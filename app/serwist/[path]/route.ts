@@ -1,14 +1,34 @@
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { createSerwistRoute } from "@serwist/turbopack";
 
-// Version des pages mises en cache à l'avance : change à chaque déploiement pour ne jamais servir une page périmée.
-const revision = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf-8" }).stdout?.trim() || crypto.randomUUID();
+/**
+ * Version des pages mises en cache à l'avance. On privilégie un identifiant de déploiement
+ * (stable même sans dépôt Git) avant de retomber sur le commit local.
+ */
+function deploymentRevision() {
+  const fromEnv =
+    process.env.VERCEL_GIT_COMMIT_SHA ??
+    process.env.GITHUB_SHA ??
+    process.env.CI_COMMIT_SHA ??
+    process.env.NEXT_DEPLOYMENT_ID;
+  if (fromEnv) return fromEnv;
+
+  try {
+    const result = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf-8" });
+    if (result.status === 0 && result.stdout?.trim()) return result.stdout.trim();
+  } catch {
+    /* dépôt absent (image de production, déploiement sans .git) */
+  }
+
+  return randomUUID();
+}
+
+const revision = deploymentRevision();
+const PAGES = ["/", "/famille", "/rappels", "/reglages", "/ajout", "/~offline"];
 
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute({
-  additionalPrecacheEntries: [
-    { url: "/", revision },
-    { url: "/~offline", revision },
-  ],
+  additionalPrecacheEntries: PAGES.map((url) => ({ url, revision })),
   swSrc: "app/sw.ts",
   useNativeEsbuild: true,
 });

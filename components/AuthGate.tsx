@@ -1,19 +1,15 @@
 "use client";
-import { useRef, useState } from "react";
-import { toE164 } from "@/lib/phone";
+import { useEffect, useState } from "react";
+import { clearWriteError } from "@/data/errors";
 import { AccountBar } from "./AccountBar";
 import { useAuth } from "./AuthProvider";
+import { Feedback } from "./Feedback";
+import { WriteErrorBanner } from "./WriteErrorBanner";
 import { btnOutline, btnPrimary } from "./ui";
 
 const AUTH_MESSAGES: Record<string, string> = {
   "auth/operation-not-allowed":
-    "Ce mode de connexion n'est pas activé dans Firebase (Authentication, Méthode de connexion). Pour l'e-mail : « Adresse e-mail/Mot de passe » puis « Lien envoyé par e-mail ». Pour le SMS : « Téléphone », et vérifiez la politique de régions.",
-  "auth/billing-not-enabled":
-    "Firebase n'envoie pas de SMS sans compte de facturation (plan Blaze). Activez-le, ou testez avec un numéro de test déclaré dans la console.",
-  "auth/invalid-phone-number": "Numéro invalide. Exemple : 06 12 34 56 78.",
-  "auth/invalid-verification-code": "Code incorrect. Vérifiez le SMS reçu.",
-  "auth/code-expired": "Ce code a expiré. Demandez-en un nouveau.",
-  "auth/missing-verification-code": "Demandez d'abord un code par SMS.",
+    "Ce mode de connexion n'est pas activé dans Firebase (Authentication, Méthode de connexion). Pour l'e-mail : activez « E-mail/Mot de passe », puis « Lien envoyé par e-mail ».",
   "auth/captcha-check-failed": "Vérification anti-robot refusée. Rechargez la page et réessayez.",
   "auth/unauthorized-continue-uri":
     "Ce domaine n'est pas autorisé : ajoutez-le dans Authentication, Paramètres, Domaines autorisés.",
@@ -24,6 +20,8 @@ const AUTH_MESSAGES: Record<string, string> = {
   "auth/too-many-requests": "Trop de tentatives. Patientez quelques minutes.",
   "auth/network-request-failed": "Pas de connexion internet. Réessayez.",
   "auth/invalid-email": "Adresse e-mail invalide.",
+  "auth/missing-email":
+    "Impossible de retrouver l'adresse utilisée pour ce lien. Rouvrez le lien depuis votre boîte mail, ou connectez-vous normalement.",
   "auth/invalid-action-code": "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
   "auth/expired-action-code": "Ce lien a expiré. Demandez-en un nouveau.",
   "auth/popup-closed-by-user": "Fenêtre de connexion fermée avant la fin.",
@@ -35,24 +33,6 @@ const explain = (code?: string) =>
 
 type Status = { kind: "info" | "success" | "error"; text: string } | null;
 
-function Feedback({ status }: { status: Status }) {
-  if (!status) return null;
-  const style = {
-    success: "bg-[#DFF1E7] text-[#175C39]",
-    error: "bg-[#FADAD7] text-[#9A1F17]",
-    info: "bg-white text-ink",
-  }[status.kind];
-  const icon = { success: "✓", error: "⚠", info: "…" }[status.kind];
-  return (
-    <p role={status.kind === "error" ? "alert" : "status"} className={`rounded-xl px-3 py-2.5 text-sm font-medium ${style}`}>
-      <span aria-hidden="true" className="mr-1.5">{icon}</span>
-      {status.text}
-    </p>
-  );
-}
-
-const maskPhone = (p: string) => (p.length > 6 ? `${p.slice(0, 3)} ••• ••${p.slice(-2)}` : p);
-
 function GoogleButton() {
   const { signInGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -61,6 +41,7 @@ function GoogleButton() {
   return (
     <div className="flex flex-col gap-2">
       <button
+        type="button"
         className={`${btnPrimary} disabled:opacity-60`}
         disabled={busy}
         onClick={async () => {
@@ -80,63 +61,6 @@ function GoogleButton() {
       </button>
       <Feedback status={status} />
     </div>
-  );
-}
-
-function SmsForm() {
-  const { sendSms, confirmSms } = useAuth();
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<Status>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      if (!sent) {
-        const number = toE164(phone);
-        setStatus({ kind: "info", text: `Envoi du SMS au ${maskPhone(number)}…` });
-        await sendSms(number, boxRef.current!);
-        setSent(true);
-        setStatus({ kind: "success", text: `SMS envoyé au ${maskPhone(number)}. Saisissez le code reçu (quelques secondes).` });
-      } else {
-        setStatus({ kind: "info", text: "Vérification du code…" });
-        await confirmSms(code.trim());
-        setStatus({ kind: "success", text: "Code validé : connexion réussie." });
-      }
-    } catch (err) {
-      setStatus({ kind: "error", text: explain((err as { code?: string }).code) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-sand p-4">
-      <label htmlFor="ph" className="text-[13px] font-semibold uppercase tracking-wider text-mute">Par SMS</label>
-      <input id="ph" type="tel" autoComplete="tel" required disabled={sent || busy} value={phone}
-        onChange={(e) => setPhone(e.target.value)} placeholder="06 12 34 56 78"
-        className="h-12 rounded-xl border-[1.5px] border-line bg-white px-3 text-base disabled:opacity-60" />
-      {sent && (
-        <input aria-label="Code reçu par SMS" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required
-          value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code à 6 chiffres"
-          className="h-12 rounded-xl border-[1.5px] border-line bg-white px-3 text-base tracking-widest" />
-      )}
-      <button type="submit" disabled={busy} className={`${btnOutline} disabled:opacity-60`}>
-        {busy ? (sent ? "Vérification…" : "Envoi du SMS…") : sent ? "Valider le code" : "Recevoir un code par SMS"}
-      </button>
-      {sent && (
-        <button type="button" disabled={busy} className="min-h-11 text-sm font-semibold text-brand"
-          onClick={() => { setSent(false); setCode(""); setStatus(null); }}>
-          Changer de numéro ou renvoyer le code
-        </button>
-      )}
-      <Feedback status={status} />
-      <div ref={boxRef} />
-    </form>
   );
 }
 
@@ -168,8 +92,9 @@ function EmailForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-sand p-4">
       <label htmlFor="em" className="text-[13px] font-semibold uppercase tracking-wider text-mute">Par e-mail</label>
-      <input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-        placeholder="vous@exemple.fr" className="h-12 rounded-xl border-[1.5px] border-line bg-white px-3 text-base" />
+      <input id="em" name="email" type="email" inputMode="email" autoComplete="email" required
+        value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.fr"
+        className="h-12 rounded-xl border-[1.5px] border-line bg-white px-3 text-base" />
       <button type="submit" disabled={busy} className={`${btnOutline} disabled:opacity-60`}>
         {busy ? "Envoi en cours…" : sent ? "Renvoyer le lien" : "Recevoir un lien de connexion"}
       </button>
@@ -188,10 +113,24 @@ function SignIn() {
       </p>
       {linkError && <Feedback status={{ kind: "error", text: explain(linkError) }} />}
       <GoogleButton />
-      {/* <SmsForm /> */}
       <EmailForm />
       <p className="text-[13px] text-mute">
-        Toute la famille doit se connecter de la même façon (même compte Google, même numéro ou même e-mail) pour retrouver les mêmes données.
+        Toute la famille doit se connecter avec le même compte pour retrouver les mêmes données.
+      </p>
+    </div>
+  );
+}
+
+function ConfigError({ message }: { message: string }) {
+  return (
+    <div className="flex flex-col gap-4 pt-6">
+      <h1 className="font-display text-3xl leading-tight">Configuration requise</h1>
+      <p className="text-mute">
+        L&apos;application ne peut pas joindre Firebase tant que sa configuration est incomplète.
+      </p>
+      <Feedback status={{ kind: "error", text: message }} />
+      <p className="text-[13px] text-mute">
+        Consultez le README et le fichier .env.example, puis redémarrez le serveur.
       </p>
     </div>
   );
@@ -200,7 +139,7 @@ function SignIn() {
 function SyncErrorBanner({ code }: { code: string }) {
   const text =
     code === "permission-denied"
-      ? "Firestore refuse l'accès : les règles de sécurité ne sont pas déployées (ou ne correspondent pas). Déployez firestore.rules depuis le dossier du projet, voir LISEZMOI-FIREBASE.md."
+      ? "Firestore refuse l'accès : les règles de sécurité ne sont pas déployées (ou ne correspondent pas). Lancez la commande npm run firebase:rules, puis réessayez."
       : `Impossible de joindre la base de données (${code}). Vérifiez que Firestore est créé dans la console Firebase et que .env.local est correct, puis redémarrez le serveur.`;
   return (
     <div className="mb-4">
@@ -215,16 +154,26 @@ function SyncErrorBanner({ code }: { code: string }) {
  * Les pages ne lisent Firestore que si un utilisateur est connecté.
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
-  const { user, loading, syncError, notice } = useAuth();
+  const { user, loading, syncError, notice, configError } = useAuth();
+  const uid = user?.uid;
+
+  // Une erreur d'écriture ne doit pas survivre à un changement de compte.
+  useEffect(() => {
+    clearWriteError();
+  }, [uid]);
+
   return (
     <>
-      {loading && <p className="text-mute">Connexion…</p>}
-      {!loading && !user && <SignIn />}
+      {configError && <ConfigError message={configError} />}
+      {!configError && loading && <p className="text-mute">Connexion…</p>}
+      {!configError && !loading && !user && <SignIn />}
       <div hidden={!user}>
         {user && <AccountBar />}
         {user && notice && <div className="mb-4"><Feedback status={{ kind: "success", text: notice }} /></div>}
         {user && syncError && <SyncErrorBanner code={syncError} />}
-        {children}
+        {user && <WriteErrorBanner />}
+        {/* Remonte les pages au changement de compte : aucun formulaire ne doit survivre à une déconnexion. */}
+        <div key={user?.uid ?? "anonyme"}>{children}</div>
       </div>
     </>
   );

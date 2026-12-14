@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Person } from "@/data/types";
-import { formatDate, formatLeft, progress, STATUS_STYLE, type DocView } from "@/lib/format";
+import { formatDate, formatLeft, progress, statusAriaLabel, STATUS_STYLE, type DocView } from "@/lib/format";
 
 export function Avatar({ person, size = 44 }: { person?: Person; size?: number }) {
   return (
@@ -17,7 +17,8 @@ export function Avatar({ person, size = 44 }: { person?: Person; size?: number }
 export function StatusBadge({ v }: { v: DocView }) {
   return (
     <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[v.status].badge}`}>
-      {formatLeft(v.daysLeft)}
+      <span aria-hidden="true">{formatLeft(v.daysLeft)}</span>
+      <span className="sr-only">{statusAriaLabel(v)}</span>
     </span>
   );
 }
@@ -30,12 +31,13 @@ export function DocCard({ v, href, showPerson = true }: { v: DocView; href?: str
         <div className="min-w-0 flex-1">
           <div className="font-semibold">{v.label}</div>
           <div className="truncate text-[13px] text-mute">
-            {showPerson && v.person ? `${v.person.firstName} · ` : ""}expire le {formatDate(v.doc.expiryDate)}
+            {showPerson && v.person ? `${v.person.firstName} · ` : ""}
+            expire le <time dateTime={v.doc.expiryDate}>{formatDate(v.doc.expiryDate)}</time>
           </div>
         </div>
         <StatusBadge v={v} />
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#ECE7DE]">
+      <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#ECE7DE]">
         <div className={`h-full rounded-full ${STATUS_STYLE[v.status].bar}`} style={{ width: `${progress(v) * 100}%` }} />
       </div>
     </div>

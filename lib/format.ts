@@ -9,7 +9,7 @@ export function formatLeft(days: number) {
   if (days < 0) return "Expiré";
   if (days < 60) return `${days} j`;
   if (days < 730) return `${Math.round(days / 30.44)} mois`;
-  return `${Math.floor(days / 365.25)} ans`;
+  return `${Math.round(days / 365.25)} ans`;
 }
 
 /** Version phrase : "dans 12 jours", "expiré depuis 3 jours". */
@@ -19,8 +19,15 @@ export function formatIn(days: number) {
   if (days === 0) return "aujourd'hui";
   if (days < 60) return `dans ${plural(days, "jour")}`;
   if (days < 730) return `dans ${Math.round(days / 30.44)} mois`;
-  return `dans ${Math.floor(days / 365.25)} ans`;
+  return `dans ${Math.round(days / 365.25)} ans`;
 }
+
+export const STATUS_LABEL: Record<DocumentStatus, string> = {
+  valid: "Valide",
+  soon: "À renouveler bientôt",
+  urgent: "À renouveler rapidement",
+  expired: "Expiré",
+};
 
 export interface DocView {
   doc: IdDocument;
@@ -28,6 +35,15 @@ export interface DocView {
   label: string;
   status: DocumentStatus;
   daysLeft: number;
+}
+
+/** Libellé complet pour les lecteurs d'écran : la couleur et « 12 j » ne suffisent pas. */
+export function statusAriaLabel(v: DocView): string {
+  if (v.status === "expired") {
+    const days = Math.abs(v.daysLeft);
+    return `Expiré depuis ${days} jour${days > 1 ? "s" : ""}`;
+  }
+  return `${STATUS_LABEL[v.status]} — ${formatIn(v.daysLeft)}`;
 }
 
 /** Associe documents et personnes, calcule les statuts, trie du plus urgent au moins urgent. */
@@ -50,6 +66,7 @@ export const STATUS_STYLE: Record<DocumentStatus, { badge: string; bar: string; 
 
 /** Part de validité restante (0 à 1), pour la barre de progression. */
 export function progress(v: DocView) {
+  if (v.daysLeft < 0) return 0;
   const { issueDate, expiryDate } = v.doc;
   const total = issueDate ? Math.max(1, (parseISO(expiryDate).getTime() - parseISO(issueDate).getTime()) / 86_400_000) : 365 * 5;
   return Math.min(1, Math.max(0.04, v.daysLeft / total));

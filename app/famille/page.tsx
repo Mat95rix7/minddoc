@@ -1,20 +1,22 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { todayISO } from "@/domain";
+import { MAX_FIRST_NAME } from "@/data/constants";
 import { useDocuments, usePeople } from "@/data/hooks";
 import { repo } from "@/data/repo";
-import { buildViews, STATUS_STYLE } from "@/lib/format";
+import { buildViews, STATUS_LABEL, STATUS_STYLE } from "@/lib/format";
+import { useToday } from "@/lib/useToday";
 import { Avatar, btnPrimary } from "@/components/ui";
 
 export default function Family() {
   const people = usePeople();
   const docs = useDocuments();
+  const today = useToday();
   const [name, setName] = useState("");
   const [isChild, setIsChild] = useState(false);
-  if (!people || !docs) return <p className="text-mute">Chargement…</p>;
+  if (!people || !docs || !today) return <p className="text-mute">Chargement…</p>;
 
-  const views = buildViews(docs, people, todayISO());
+  const views = buildViews(docs, people, today);
 
   function add(e: React.FormEvent) {
     e.preventDefault();
@@ -42,7 +44,7 @@ export default function Family() {
                   </div>
                 </div>
                 {worst && <span aria-hidden="true" className={`h-3 w-3 rounded-full ${STATUS_STYLE[worst.status].dot}`} />}
-                {worst && <span className="sr-only">Statut : {worst.status}</span>}
+                {worst && <span className="sr-only">Statut : {STATUS_LABEL[worst.status]}</span>}
               </Link>
             </li>
           );
@@ -51,7 +53,8 @@ export default function Family() {
 
       <form onSubmit={add} className="mt-8 flex flex-col gap-3 rounded-2xl bg-sand p-4">
         <label htmlFor="fn" className="text-[13px] font-semibold uppercase tracking-wider text-mute">Ajouter une personne</label>
-        <input id="fn" value={name} onChange={(e) => setName(e.target.value)} placeholder="Prénom"
+        <input id="fn" name="firstName" autoComplete="given-name" value={name} maxLength={MAX_FIRST_NAME}
+          onChange={(e) => setName(e.target.value)} placeholder="Prénom"
           className="h-12 rounded-xl border-[1.5px] border-line bg-white px-3 text-base" />
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input type="checkbox" checked={isChild} onChange={(e) => setIsChild(e.target.checked)} className="h-5 w-5 accent-brand" />

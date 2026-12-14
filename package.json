@@ -6,7 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "firebase": "npx --yes firebase-tools@15",
+    "firebase:emulators": "npm run firebase -- emulators:start",
+    "firebase:deploy": "npm run firebase -- deploy --only firestore",
+    "firebase:rules": "npm run firebase -- deploy --only firestore:rules",
+    "firebase:indexes": "npm run firebase -- deploy --only firestore:indexes"
   },
   "dependencies": {
     "firebase": "^13.5.0",
@@ -17,7 +25,7 @@
   "devDependencies": {
     "@serwist/turbopack": "^9.6.0",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "esbuild": "^0.28.2",
@@ -25,6 +33,7 @@
     "eslint-config-next": "16.5.1",
     "serwist": "^9.6.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { todayISO } from "@/domain";
 import { useDocuments, usePeople } from "@/data/hooks";
+import { useConfirm } from "@/components/ConfirmSheet";
 import { repo } from "@/data/repo";
 import { buildViews, formatDate } from "@/lib/format";
 import { nextReminderAt } from "@/domain";
+import { useToday } from "@/lib/useToday";
 import { Avatar, btnPrimary, DocCard, SectionTitle } from "@/components/ui";
 
 function PersonContent() {
@@ -14,12 +15,13 @@ function PersonContent() {
   const router = useRouter();
   const people = usePeople();
   const docs = useDocuments();
-  if (!people || !docs) return <p className="text-mute">Chargement…</p>;
+  const today = useToday();
+  const { confirm, dialog } = useConfirm();
+  if (!people || !docs || !today) return <p className="text-mute">Chargement…</p>;
 
   const person = people.find((p) => p.id === id);
   if (!person) return <p>Personne introuvable. <Link href="/famille" className="font-semibold text-brand">Retour</Link></p>;
 
-  const today = todayISO();
   const views = buildViews(docs.filter((d) => d.personId === id), people, today);
   const upcoming = views
     .map((v) => ({ v, next: nextReminderAt(v.doc.type, v.doc.expiryDate, today) }))
@@ -44,11 +46,19 @@ function PersonContent() {
           <div key={v.doc.id}>
             <DocCard v={v} showPerson={false} />
             <button
-              onClick={() => confirm(`Supprimer ${v.label} ?`) && repo.deleteDocument(v.doc.id)}
+              type="button"
+              onClick={async () => {
+                const ok = await confirm({
+                  title: `Supprimer ${v.label} ?`,
+                  message: "Ce document sera supprimé définitivement.",
+                });
+                if (ok) repo.deleteDocument(v.doc.id);
+              }}
               className="mt-1 min-h-11 px-1 text-[13px] font-semibold text-[#9A1F17]"
             >
               Supprimer ce document
             </button>
+            {dialog}
           </div>
         ))}
       </div>
@@ -56,22 +66,30 @@ function PersonContent() {
       {upcoming && (
         <div className="mt-4 rounded-2xl bg-sand p-4">
           <div className="font-semibold">Prochain rappel</div>
-          <div className="text-[13px] text-mute">{formatDate(upcoming.next!)} · {upcoming.v.label}</div>
+          <div className="text-[13px] text-mute">
+            <time dateTime={upcoming.next!}>{formatDate(upcoming.next!)}</time> · {upcoming.v.label}
+          </div>
         </div>
       )}
 
       <Link href={`/ajout?personId=${id}`} className={`${btnPrimary} mt-6`}>Ajouter un document</Link>
-      <button
-        onClick={async () => {
-          if (confirm(`Supprimer ${person.firstName} et tous ses documents ?`)) {
-            repo.deletePerson(id, views.map((v) => v.doc.id));
-            router.push("/famille");
-          }
-        }}
-        className="mt-3 min-h-11 w-full text-sm font-semibold text-[#9A1F17]"
-      >
-        Supprimer cette personne
-      </button>
+        <button
+            type="button"
+            onClick={async () => {
+              const ok = await confirm({
+                title: `Supprimer ${person.firstName} ?`,
+                message: "Tous ses documents seront aussi supprimés. Cette action est définitive.",
+                confirmLabel: "Supprimer la personne",
+              });
+              if (!ok) return;
+              repo.deletePerson(id);
+              router.push("/famille");
+            }}
+            className="mt-3 min-h-11 w-full text-sm font-semibold text-[#9A1F17]"
+          >
+            Supprimer cette personne
+        </button>
+        {dialog}
     </div>
   );
 }
