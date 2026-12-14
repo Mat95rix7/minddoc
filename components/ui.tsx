@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Person } from "@/data/types";
 import { formatDate, formatLeft, progress, statusAriaLabel, STATUS_STYLE, type DocView } from "@/lib/format";
 
@@ -23,9 +24,20 @@ export function StatusBadge({ v }: { v: DocView }) {
   );
 }
 
-export function DocCard({ v, href, showPerson = true }: { v: DocView; href?: string; showPerson?: boolean }) {
-  const body = (
-    <div className="rounded-2xl bg-white p-4 shadow-[0_1px_0_#E4DED4]">
+/**
+ * Carte de document. `actions` (boutons d'icône) s'affiche dans un pied de carte,
+ * en dehors du lien : la carte reste cliquable sans imbriquer de bouton dans un <a>.
+ */
+export function DocCard({
+  v, href, showPerson = true, actions,
+}: {
+  v: DocView;
+  href?: string;
+  showPerson?: boolean;
+  actions?: ReactNode;
+}) {
+  const content = (
+    <div className="p-4">
       <div className="flex items-center gap-3.5">
         {showPerson && <Avatar person={v.person} />}
         <div className="min-w-0 flex-1">
@@ -42,7 +54,17 @@ export function DocCard({ v, href, showPerson = true }: { v: DocView; href?: str
       </div>
     </div>
   );
-  return href ? <Link href={href} className="block">{body}</Link> : body;
+
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_#E4DED4]">
+      {href ? <Link href={href} className="block active:bg-sand/60">{content}</Link> : content}
+      {actions && (
+        <div className="flex items-center justify-end gap-2 border-t border-line px-3 py-1.5">
+          {actions}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {

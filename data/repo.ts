@@ -1,5 +1,5 @@
 import {
-  collection, deleteDoc, doc, getDocs, query, setDoc, where, writeBatch, type WriteBatch,
+  collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where, writeBatch, type WriteBatch,
 } from "firebase/firestore";
 import { addDays, addMonths, nextReminderAt, todayISO } from "@/domain";
 import { firebase } from "@/lib/firebase";
@@ -62,6 +62,14 @@ function addPerson(firstName: string, isChild: boolean, index: number) {
   return person.id;
 }
 
+/** Modifie le prénom et le statut enfant ; la couleur est conservée. */
+function updatePerson(id: string, firstName: string, isChild: boolean) {
+  const clean = firstName.trim().slice(0, MAX_FIRST_NAME);
+  if (!clean) return;
+  fire(updateDoc(doc(col("people"), id), { firstName: clean, isChild }));
+}
+
+/** Crée un document, ou remplace le document existant si `id` est fourni (modification). */
 function saveDocument(input: DocInput) {
   const document: IdDocument = {
     id: input.id ?? uid(),
@@ -173,6 +181,7 @@ function seedDemo() {
 
 export const repo = {
   addPerson,
+  updatePerson,
   saveDocument,
   deletePerson,
   deleteDocument,

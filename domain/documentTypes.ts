@@ -58,14 +58,6 @@ export const DOCUMENT_TYPES: Record<DocumentTypeId, DocumentTypeRule> = {
     urgentMonths: 3,
     reminders: [m(6), m(4), m(3), m(2), m(1), d(7)],
   },
-  visa: {
-    id: "visa",
-    label: "Visa",
-    defaultValidityYears: null,
-    warnMonths: 3,
-    urgentMonths: 1,
-    reminders: [m(3), m(1), d(7)],
-  },
     consular_card: {
     id: "consular_card",
     label: "Carte consulaire",
@@ -73,6 +65,14 @@ export const DOCUMENT_TYPES: Record<DocumentTypeId, DocumentTypeRule> = {
     warnMonths: 6,
     urgentMonths: 2,
     reminders: [m(6), m(3), m(1), d(7)],
+  },
+    visa: {
+    id: "visa",
+    label: "Visa",
+    defaultValidityYears: null,
+    warnMonths: 3,
+    urgentMonths: 1,
+    reminders: [m(3), m(1), d(7)],
   },
   other: {
     id: "other",

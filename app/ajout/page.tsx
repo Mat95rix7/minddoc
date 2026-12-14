@@ -6,26 +6,25 @@ import {
   computeReminderDates, DOCUMENT_TYPE_LIST, isValidISODate, suggestExpiry,
   type DocumentTypeId, type ISODate,
 } from "@/domain";
-import { usePeople } from "@/data/hooks";
+import { useDocuments, usePeople } from "@/data/hooks";
+import type { IdDocument } from "@/data/types";
 import { repo } from "@/data/repo";
 import { formatDate } from "@/lib/format";
 import { useToday } from "@/lib/useToday";
 import { Feedback } from "@/components/Feedback";
 import { btnPrimary, SectionTitle, Select } from "@/components/ui";
 
-const chip = (on: boolean) =>
-  `min-h-11 rounded-full border-[1.5px] px-4 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line bg-white text-ink"}`;
 const input = "h-12 w-full rounded-xl border-[1.5px] border-line bg-white px-3 text-base";
 
-function Form({ initialPerson }: { initialPerson: string | null }) {
+function Form({ initialPerson, editing }: { initialPerson: string | null; editing?: IdDocument }) {
   const router = useRouter();
   const people = usePeople();
   const today = useToday();
-  const [type, setType] = useState<DocumentTypeId>("passport");
-  const [chosen, setChosen] = useState<string | null>(initialPerson);
-  const [issue, setIssue] = useState<ISODate>("");
-  const [expiry, setExpiry] = useState<ISODate>("");
-  const [manual, setManual] = useState(false);
+  const [type, setType] = useState<DocumentTypeId>(editing?.type ?? "passport");
+  const [chosen, setChosen] = useState<string | null>(editing?.personId ?? initialPerson);
+  const [issue, setIssue] = useState<ISODate>(editing?.issueDate ?? "");
+  const [expiry, setExpiry] = useState<ISODate>(editing?.expiryDate ?? "");
+  const [manual, setManual] = useState(!!editing); // en modification, on ne réécrase pas l'expiration
   const [formError, setFormError] = useState<string | null>(null);
   const lastSubmit = useRef(0);
 
@@ -65,7 +64,13 @@ function Form({ initialPerson }: { initialPerson: string | null }) {
     }
     lastSubmit.current = now;
     setFormError(null);
-    repo.saveDocument({ personId, type, issueDate: issue || undefined, expiryDate: expiry });
+    repo.saveDocument({
+      id: editing?.id, // undefined à l'ajout : un nouvel identifiant est généré
+      personId,
+      type,
+      issueDate: issue || undefined,
+      expiryDate: expiry,
+    });
 
     // Next conserve les pages montées (et leur état) : on remet le formulaire à zéro après l'envoi,
     // sinon d'anciennes dates réapparaissent au prochain ajout et peuvent créer un doublon.
@@ -79,63 +84,48 @@ function Form({ initialPerson }: { initialPerson: string | null }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col">
-      <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-brand">‹ Annuler</Link>
-      <h1 className="mt-1 font-display text-3xl">Nouveau document</h1>
-
-      {/* <SectionTitle>Type</SectionTitle>
-      <div className="flex flex-wrap gap-2">
-        {DOCUMENT_TYPE_LIST.map((t) => (
-          <button key={t.id} type="button" aria-pressed={type === t.id} className={chip(type === t.id)}
-            onClick={() => { setType(t.id); setFormError(null); suggest(t.id, issue, !!person?.isChild); }}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <SectionTitle>Pour qui</SectionTitle>
-      <div className="flex flex-wrap gap-2">
-        {people.map((p) => (
-          <button key={p.id} type="button" aria-pressed={personId === p.id} className={chip(personId === p.id)}
-            onClick={() => { setChosen(p.id); setFormError(null); suggest(type, issue, p.isChild); }}>
-            {p.firstName}
-          </button>
-        ))}
-      </div> */}
+      <Link
+        href={editing ? `/personne/${editing.personId}` : "/"}
+        className="inline-flex min-h-11 items-center font-semibold text-brand"
+      >
+        ‹ Annuler
+      </Link>
+      <h1 className="mt-1 font-display text-3xl">{editing ? "Modifier le document" : "Nouveau document"}</h1>
 
       <SectionTitle>Type</SectionTitle>
-        <Select
-          id="doc-type"
-          label="Type de document"
-          value={type}
-          onChange={(v) => {
-            const t = v as DocumentTypeId;
-            setType(t);
-            setFormError(null);
-            suggest(t, issue, !!person?.isChild);
-          }}
-        >
-          {DOCUMENT_TYPE_LIST.map((t) => (
-            <option key={t.id} value={t.id}>{t.label}</option>
-          ))}
-        </Select>
+      <Select
+        id="doc-type"
+        label="Type de document"
+        value={type}
+        onChange={(v) => {
+          const t = v as DocumentTypeId;
+          setType(t);
+          setFormError(null);
+          suggest(t, issue, !!person?.isChild);
+        }}
+      >
+        {DOCUMENT_TYPE_LIST.map((t) => (
+          <option key={t.id} value={t.id}>{t.label}</option>
+        ))}
+      </Select>
 
-        <SectionTitle>Pour qui</SectionTitle>
-        <Select
-          id="doc-person"
-          label="Personne concernée"
-          value={personId}
-          onChange={(id) => {
-            setChosen(id);
-            setFormError(null);
-            suggest(type, issue, !!people.find((p) => p.id === id)?.isChild);
-          }}
-        >
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.firstName}{p.isChild ? " (enfant)" : ""}
-            </option>
-          ))}
-        </Select>
+      <SectionTitle>Pour qui</SectionTitle>
+      <Select
+        id="doc-person"
+        label="Personne concernée"
+        value={personId}
+        onChange={(pid) => {
+          setChosen(pid);
+          setFormError(null);
+          suggest(type, issue, !!people.find((p) => p.id === pid)?.isChild);
+        }}
+      >
+        {people.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.firstName}{p.isChild ? " (enfant)" : ""}
+          </option>
+        ))}
+      </Select>
 
       <SectionTitle>Date d&apos;émission (facultatif)</SectionTitle>
       <input id="issue-date" name="issueDate" type="date" autoComplete="off" aria-label="Date d'émission"
@@ -165,7 +155,9 @@ function Form({ initialPerson }: { initialPerson: string | null }) {
           <Feedback status={{ kind: "error", text: formError }} />
         </div>
       )}
-      <button type="submit" disabled={!expiry} className={`${btnPrimary} mt-4`}>Enregistrer</button>
+      <button type="submit" disabled={!expiry} className={`${btnPrimary} mt-4`}>
+        {editing ? "Enregistrer les modifications" : "Enregistrer"}
+      </button>
     </form>
   );
 }
@@ -173,8 +165,18 @@ function Form({ initialPerson }: { initialPerson: string | null }) {
 function FormRoute() {
   const params = useSearchParams();
   const personId = params.get("personId");
-  // `key` remonte le formulaire quand on change de personne : son état repart de zéro au lieu
-  // de conserver les dates d'une navigation précédente.
+  const editId = params.get("edit");
+  const docs = useDocuments();
+
+  if (editId) {
+    if (!docs) return <p className="text-mute">Chargement…</p>;
+    const editing = docs.find((d) => d.id === editId);
+    if (!editing) {
+      return <p>Document introuvable. <Link href="/" className="font-semibold text-brand">Retour</Link></p>;
+    }
+    return <Form key={editing.id} initialPerson={editing.personId} editing={editing} />;
+  }
+  // `key` remonte le formulaire quand on change de personne : son état repart de zéro.
   return <Form key={personId ?? "new"} initialPerson={personId} />;
 }
 

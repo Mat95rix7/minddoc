@@ -3,13 +3,14 @@ import { useRef, useState } from "react";
 import { repo } from "@/data/repo";
 import { DataError } from "@/data/errors";
 import { useAuth } from "@/components/AuthProvider";
+import { useConfirm } from "@/components/ConfirmSheet";
 import { Feedback, type FeedbackStatus } from "@/components/Feedback";
 import { setDisplayName, useDisplayName } from "@/data/hooks";
 import { downloadFile } from "@/lib/ics";
 import { btnOutline, SectionTitle } from "@/components/ui";
 
 function NameForm({ uid, initial }: { uid: string; initial: string }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(null); // null = pas encore modifié
   const [saved, setSaved] = useState<"idle" | "ok" | "error">("idle");
   const value = draft ?? initial;
   return (
@@ -55,6 +56,7 @@ export default function Settings() {
   const [busy, setBusy] = useState<"export" | "import" | "clear" | null>(null);
   const { user, signOut } = useAuth();
   const { custom } = useDisplayName();
+  const { confirm, dialog } = useConfirm();
   const disabled = busy !== null;
 
   async function onExport() {
@@ -71,10 +73,15 @@ export default function Settings() {
   }
 
   async function onImport(e: React.ChangeEvent<HTMLInputElement>) {
-    const input = e.currentTarget;
+    const input = e.currentTarget; // à capturer avant tout await
     const file = input.files?.[0];
     if (!file) return;
-    if (!confirm("Remplacer toutes les données actuelles par ce fichier ?")) {
+    const ok = await confirm({
+      title: "Importer cette sauvegarde ?",
+      message: "Toutes les données actuelles seront remplacées par celles du fichier.",
+      confirmLabel: "Remplacer",
+    });
+    if (!ok) {
       input.value = "";
       return;
     }
@@ -105,7 +112,12 @@ export default function Settings() {
   }
 
   async function onClear() {
-    if (!confirm("Supprimer définitivement toutes les données ?")) return;
+    const ok = await confirm({
+      title: "Tout supprimer ?",
+      message: "Toutes les personnes et tous les documents seront supprimés définitivement.",
+      confirmLabel: "Tout supprimer",
+    });
+    if (!ok) return;
     setBusy("clear");
     setBackupStatus(null);
     setClearStatus({ kind: "info", text: "Suppression en cours…" });
@@ -165,6 +177,8 @@ export default function Settings() {
       <div className="mt-2">
         <Feedback status={clearStatus} onDismiss={() => setClearStatus(null)} />
       </div>
+
+      {dialog}
     </div>
   );
 }
