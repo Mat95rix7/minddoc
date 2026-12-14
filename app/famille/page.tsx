@@ -7,7 +7,6 @@ import { repo } from "@/data/repo";
 import { buildViews, STATUS_LABEL, STATUS_STYLE } from "@/lib/format";
 import { useToday } from "@/lib/useToday";
 import { useConfirm } from "@/components/ConfirmSheet";
-import { IconButton, TrashIcon } from "@/components/Icons";
 import { Avatar, btnPrimary } from "@/components/ui";
 
 export default function Family() {
@@ -77,21 +76,6 @@ export default function Family() {
 
               {/* Séparateur + action, dans la carte */}
               <div className="mx-1 h-8 w-px shrink-0 bg-[#EDE7DB]" aria-hidden="true" />
-
-              <IconButton
-                label={`Supprimer ${p.firstName}`}
-                tone="danger"
-                onClick={async () => {
-                  const ok = await confirm({
-                    title: `Supprimer ${p.firstName} ?`,
-                    message: "Tous ses documents seront aussi supprimés. Cette action est définitive.",
-                    confirmLabel: "Supprimer la personne",
-                  });
-                  if (ok) repo.deletePerson(p.id);
-                }}
-              >
-                <TrashIcon />
-              </IconButton>
             </li>
           );
         })}

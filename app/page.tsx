@@ -73,7 +73,7 @@ export default function Dashboard() {
         </>
       )}
 
-      <Link href="/ajout" className={`${btnPrimary} mt-6`}>Ajouter un document</Link>
+      <Link href="/document/new" className={`${btnPrimary} mt-6`}>Ajouter un document</Link>
     </div>
   );
 }

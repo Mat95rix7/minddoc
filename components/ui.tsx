@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { Person } from "@/data/types";
 import { formatDate, formatLeft, progress, statusAriaLabel, STATUS_STYLE, type DocView } from "@/lib/format";
 
@@ -29,12 +28,13 @@ export function StatusBadge({ v }: { v: DocView }) {
  * en dehors du lien : la carte reste cliquable sans imbriquer de bouton dans un <a>.
  */
 export function DocCard({
-  v, href, showPerson = true, actions,
+  v,
+  href,
+  showPerson = true,
 }: {
   v: DocView;
   href?: string;
   showPerson?: boolean;
-  actions?: ReactNode;
 }) {
   const content = (
     <div className="p-4">
@@ -48,22 +48,30 @@ export function DocCard({
           </div>
         </div>
         <StatusBadge v={v} />
+        {href && (
+          <span aria-hidden="true" className="shrink-0 text-xl leading-none text-mute">›</span>
+        )}
       </div>
       <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#ECE7DE]">
-        <div className={`h-full rounded-full ${STATUS_STYLE[v.status].bar}`} style={{ width: `${progress(v) * 100}%` }} />
+        <div
+          className={`h-full rounded-full ${STATUS_STYLE[v.status].bar}`}
+          style={{ width: `${progress(v) * 100}%` }}
+        />
       </div>
     </div>
   );
 
-  return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_#E4DED4]">
-      {href ? <Link href={href} className="block active:bg-sand/60">{content}</Link> : content}
-      {actions && (
-        <div className="flex items-center justify-end gap-2 border-t border-line px-3 py-1.5">
-          {actions}
-        </div>
-      )}
-    </div>
+  const cardClass = "block overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_#E4DED4]";
+
+  return href ? (
+    <Link
+      href={href}
+      className={`${cardClass} outline-none focus-visible:ring-2 focus-visible:ring-black/20 active:bg-sand/60`}
+    >
+      {content}
+    </Link>
+  ) : (
+    <div className={cardClass}>{content}</div>
   );
 }
 

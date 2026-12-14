@@ -25,7 +25,7 @@ function deploymentRevision() {
 }
 
 const revision = deploymentRevision();
-const PAGES = ["/", "/famille", "/rappels", "/reglages", "/ajout", "/~offline"];
+const PAGES = ["/", "/famille", "/rappels", "/reglages", "/document/new", "/~offline"];
 
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute({
   additionalPrecacheEntries: PAGES.map((url) => ({ url, revision })),

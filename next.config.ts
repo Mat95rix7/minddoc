@@ -26,6 +26,7 @@ const csp = [
     "https://*.googleapis.com",
     "https://*.google.com",
     "https://*.gstatic.com",
+    "https://*.googleusercontent.com",
     "https://*.firebaseapp.com",
     "https://*.web.app",
     "https://*.firebaseio.com",

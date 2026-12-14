@@ -6,14 +6,20 @@ import { MAX_FIRST_NAME } from "@/data/constants";
 import { useDocuments, usePeople } from "@/data/hooks";
 import type { Person } from "@/data/types";
 import { useConfirm } from "@/components/ConfirmSheet";
-import { IconButton, IconLink, PencilIcon, PlusIcon, TrashIcon } from "@/components/Icons";
+import { PlusIcon, TrashIcon } from "@/components/Icons";
 import { repo } from "@/data/repo";
 import { buildViews, formatDate } from "@/lib/format";
 import { nextReminderAt } from "@/domain";
 import { useToday } from "@/lib/useToday";
 import { Avatar, btnOutline, btnPrimary, DocCard, SectionTitle } from "@/components/ui";
 
-function EditPerson({ person, onDone }: { person: Person; onDone: () => void }) {
+function EditPerson({
+  person,
+  onDone,
+}: {
+  person: Person;
+  onDone: () => void;
+}) {
   const [name, setName] = useState(person.firstName);
   const [child, setChild] = useState(person.isChild);
   const valid = name.trim().length > 0;
@@ -31,6 +37,7 @@ function EditPerson({ person, onDone }: { person: Person; onDone: () => void }) 
       <label htmlFor="pn" className="text-[13px] font-semibold uppercase tracking-wider text-mute">Prénom</label>
       <input
         id="pn" name="firstName" autoComplete="given-name" value={name} maxLength={MAX_FIRST_NAME}
+        autoFocus
         onChange={(e) => setName(e.target.value)}
         className="h-12 rounded-xl border-[1.5px] border-line bg-white px-3 text-base"
       />
@@ -41,6 +48,7 @@ function EditPerson({ person, onDone }: { person: Person; onDone: () => void }) 
         />
         C&apos;est un enfant (mineur)
       </label>
+
       <div className="flex gap-2">
         <button type="submit" disabled={!valid} className={`${btnPrimary} flex-1`}>Enregistrer</button>
         <button type="button" onClick={onDone} className={`${btnOutline} flex-1`}>Annuler</button>
@@ -83,25 +91,32 @@ function PersonContent() {
     <div>
       <Link href="/famille" className="inline-flex min-h-11 items-center font-semibold text-brand">‹ Famille</Link>
 
-      <div className="mt-2 flex items-center gap-4">
+      <button
+        type="button"
+        onClick={() => setEditing((v) => !v)}
+        aria-expanded={editing}
+        aria-label={editing ? "Fermer la modification" : `Modifier ${person.firstName}`}
+        className="mt-2 flex w-full items-center gap-4 rounded-2xl text-left outline-none focus-visible:ring-2 focus-visible:ring-black/20 active:opacity-80"
+      >
         <Avatar person={person} size={72} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-3xl leading-tight">{person.firstName}</h1>
           <p className="text-[13px] text-mute">
             {person.isChild ? "Enfant · " : ""}{views.length} document{views.length > 1 ? "s" : ""}
           </p>
+          <p className="mt-0.5 text-[13px] font-semibold text-brand">
+            {editing ? "Fermer" : "Modifier ›"}
+          </p>
         </div>
-        <div className="flex gap-2">
-          <IconButton label={editing ? "Fermer la modification" : "Modifier cette personne"} onClick={() => setEditing((v) => !v)}>
-            <PencilIcon />
-          </IconButton>
-          <IconButton label="Supprimer cette personne" tone="danger" onClick={removePerson}>
-            <TrashIcon />
-          </IconButton>
-        </div>
-      </div>
+      </button>
 
-      {editing && <EditPerson key={person.id} person={person} onDone={() => setEditing(false)} />}
+      {editing && (
+        <EditPerson
+          key={person.id}
+          person={person}
+          onDone={() => setEditing(false)}
+        />
+      )}
 
       <SectionTitle>Documents</SectionTitle>
       <div className="flex flex-col gap-3">
@@ -111,26 +126,7 @@ function PersonContent() {
             key={v.doc.id}
             v={v}
             showPerson={false}
-            actions={
-              <>
-                <IconLink label={`Modifier ${v.label}`} href={`/ajout?edit=${v.doc.id}`}>
-                  <PencilIcon />
-                </IconLink>
-                <IconButton
-                  label={`Supprimer ${v.label}`}
-                  tone="danger"
-                  onClick={async () => {
-                    const ok = await confirm({
-                      title: `Supprimer ${v.label} ?`,
-                      message: "Ce document sera supprimé définitivement.",
-                    });
-                    if (ok) repo.deleteDocument(v.doc.id);
-                  }}
-                >
-                  <TrashIcon />
-                </IconButton>
-              </>
-            }
+            href={`/document/${v.doc.id}`}
           />
         ))}
       </div>
@@ -144,10 +140,17 @@ function PersonContent() {
         </div>
       )}
 
-      <Link href={`/ajout?personId=${id}`} className={`${btnPrimary} mt-6 gap-2`}>
+      <Link href={`/document/new?personId=${id}`} className={`${btnPrimary} mt-6 gap-2`}>
         <PlusIcon /> Ajouter un document
       </Link>
-
+      <button
+        type="button"
+        onClick={removePerson}
+        className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-[15px] font-semibold bg-red-800 text-white outline-none focus-visible:ring-2 focus-visible:ring-red-300 active:bg-red-50"
+      >
+        <TrashIcon />
+        Supprimer {person.firstName}
+      </button>
       {dialog}
     </div>
   );
