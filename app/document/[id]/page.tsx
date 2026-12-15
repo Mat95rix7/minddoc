@@ -124,11 +124,15 @@ function DocumentDetail() {
   );
 }
 
-export default function DocumentPage() {
+function DocumentDetailKeyed() {
   const { id } = useParams<{ id: string }>();
+  return <DocumentDetail key={id} />;
+}
+
+export default function DocumentPage() {
   return (
     <Suspense fallback={<p className="text-mute">Chargement…</p>}>
-      <DocumentDetail key={id}/>
+      <DocumentDetailKeyed />
     </Suspense>
   );
 }
