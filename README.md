@@ -45,7 +45,7 @@ npm run firebase:deploy
 ```
 
 6. Facultatif mais recommandé en production : activez **App Check** avec reCAPTCHA v3, renseignez `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`, vérifiez que l'application fonctionne, puis activez l'application des règles App Check dans la console.
-7. Pour les notifications : dans **Paramètres du projet > Cloud Messaging**, générez une paire de clés **Certificats Web Push** et copiez la clé publique dans `NEXT_PUBLIC_FIREBASE_VAPID_KEY`. Renseignez aussi `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` (visible dans les paramètres de l'application Web).
+7. Pour les notifications : dans **Paramètres du projet > Cloud Messaging**, générez une paire de clés **Certificats Web Push** et copiez la clé publique dans `FIREBASE_VAPID_KEY`. Renseignez aussi `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` (visible dans les paramètres de l'application Web).
 8. Pour l'envoi automatique des rappels : créez un **compte de service** (Paramètres du projet > Comptes de service > Générer une nouvelle clé privée), collez le JSON dans `FIREBASE_SERVICE_ACCOUNT_KEY` (en local, vous pouvez plutôt définir `GOOGLE_APPLICATION_CREDENTIALS=chemin/vers/le-fichier.json`), définissez un `CRON_SECRET` aléatoire, puis déployez les index (`npm run firebase:indexes`) et les règles (`npm run firebase:rules`). Ne committez jamais le fichier de compte de service : les noms usuels sont ignorés par `.gitignore`.
 
 Au premier déploiement, la CLI Firebase demande de vous connecter et de choisir le projet. Vous pouvez aussi lancer `npx firebase-tools@15 use --add` depuis le dossier du projet pour l'associer une fois pour toutes.
@@ -67,7 +67,7 @@ Ouvrez [http://localhost:3000](http://localhost:3000).
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | oui | Identifiant du projet |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | oui | Identifiant de l'application Web |
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | oui (push) | Sender ID FCM de l'application Web |
-| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | oui (push) | Clé publique VAPID (Certificats Web Push) |
+| `FIREBASE_VAPID_KEY` | oui (push) | Clé publique VAPID (Certificats Web Push) |
 | `CRON_SECRET` | oui (cron) | Secret de l'en-tête `Authorization: Bearer …` du cron |
 | `FIREBASE_SERVICE_ACCOUNT_KEY` | oui (cron) | JSON du compte de service Firebase Admin (ou `GOOGLE_APPLICATION_CREDENTIALS` en local) |
 | `REMINDER_TIMEZONE` | non | Fuseau des rappels (défaut `Europe/Paris`) |
@@ -183,7 +183,7 @@ Le workflow `.github/workflows/ci.yml` exécute ces quatre commandes sur chaque 
 - **Erreur App Check / 403** : vérifiez la clé reCAPTCHA, le domaine autorisé et, en local, le jeton de debug.
 - **Import refusé hors ligne** : reconnectez-vous à Internet ; c'est volontaire.
 - **Le service worker sert une ancienne version** : rechargez complètement l'application ; la révision change à chaque déploiement identifié par Git/CI.
-- **Notifications « Non configurées »** : `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` ou `NEXT_PUBLIC_FIREBASE_VAPID_KEY` manque dans `.env.local` / l'environnement de production ; redémarrez ou redéployez après les avoir ajoutés (ce sont des variables de build).
+- **Notifications « Non configurées »** : `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` ou `FIREBASE_VAPID_KEY` manque dans `.env.local` / l'environnement de production ; redémarrez ou redéployez après les avoir ajoutés (ce sont des variables de build).
 - **Aucune notification sur iPhone/iPad** : vérifiez iOS 16.4+, l'installation via « Sur l'écran d'accueil » et l'ouverture depuis l'icône de l'application ; autorisez les notifications dans les réglages iOS.
 - **Notifications bloquées** : l'autorisation a été refusée pour le site ; réautorisez-la dans les réglages du navigateur ou de l'application (sur iOS : Réglages > Notifications > MindDoc).
 - **Cron en erreur 503** : `CRON_SECRET` ou `FIREBASE_SERVICE_ACCOUNT_KEY` est absent de l'environnement serveur.
