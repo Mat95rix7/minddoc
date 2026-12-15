@@ -60,20 +60,21 @@ export default function Dashboard() {
         <>
           <SectionTitle>À surveiller</SectionTitle>
           <div className="flex flex-col gap-3">
-            {attention.map((v) => <DocCard key={v.doc.id} v={v} href={`/personne/${v.doc.personId}`} />)}
-          </div>
-        </>
-      )}
-      {fine.length > 0 && (
-        <>
-          <SectionTitle>Tout va bien</SectionTitle>
-          <div className="flex flex-col gap-3">
-            {fine.map((v) => <DocCard key={v.doc.id} v={v} href={`/personne/${v.doc.personId}`} />)}
+            {attention.map((v) => <DocCard key={v.doc.id} v={v} href={`/document/${v.doc.id}`} />)}
           </div>
         </>
       )}
 
       <Link href="/document/new" className={`${btnPrimary} mt-6`}>Ajouter un document</Link>
+      
+      {fine.length > 0 && (
+        <>
+          <SectionTitle>Tout va bien</SectionTitle>
+          <div className="flex flex-col gap-3">
+            {fine.map((v) => <DocCard key={v.doc.id} v={v} href={`/document/${v.doc.id}`} />)}
+          </div>
+        </>
+      )}
     </div>
   );
 }

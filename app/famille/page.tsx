@@ -13,7 +13,7 @@ export default function Family() {
   const people = usePeople();
   const docs = useDocuments();
   const today = useToday();
-  const { confirm, dialog } = useConfirm();
+  const { dialog } = useConfirm();
   const [name, setName] = useState("");
   const [isChild, setIsChild] = useState(false);
   if (!people || !docs || !today) return <p className="text-mute">Chargement…</p>;

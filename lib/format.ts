@@ -57,12 +57,12 @@ export function buildViews(docs: IdDocument[], people: Person[], today: ISODate)
     .sort((a, b) => a.daysLeft - b.daysLeft);
 }
 
-export const STATUS_STYLE: Record<DocumentStatus, { badge: string; bar: string; dot: string }> = {
-  valid: { badge: "bg-[#DFF1E7] text-[#175C39]", bar: "bg-[#1F7A4D]", dot: "bg-[#1F7A4D]" },
-  soon: { badge: "bg-[#FCE8D0] text-[#8A4300]", bar: "bg-[#B85C00]", dot: "bg-[#B85C00]" },
-  urgent: { badge: "bg-[#FADAD7] text-[#9A1F17]", bar: "bg-[#B3261E]", dot: "bg-[#B3261E]" },
-  expired: { badge: "bg-[#FADAD7] text-[#9A1F17]", bar: "bg-[#B3261E]", dot: "bg-[#B3261E]" },
-};
+// export const STATUS_STYLE: Record<DocumentStatus, { badge: string; bar: string; dot: string }> = {
+//   valid: { badge: "bg-[#DFF1E7] text-[#175C39]", bar: "bg-[#1F7A4D]", dot: "bg-[#1F7A4D]" },
+//   soon: { badge: "bg-[#FCE8D0] text-[#8A4300]", bar: "bg-[#B85C00]", dot: "bg-[#B85C00]" },
+//   urgent: { badge: "bg-[#FADAD7] text-[#9A1F17]", bar: "bg-[#B3261E]", dot: "bg-[#B3261E]" },
+//   expired: { badge: "bg-[#FADAD7] text-[#9A1F17]", bar: "bg-[#B3261E]", dot: "bg-[#B3261E]" },
+// };
 
 /** Part de validité restante (0 à 1), pour la barre de progression. */
 export function progress(v: DocView) {
@@ -71,3 +71,37 @@ export function progress(v: DocView) {
   const total = issueDate ? Math.max(1, (parseISO(expiryDate).getTime() - parseISO(issueDate).getTime()) / 86_400_000) : 365 * 5;
   return Math.min(1, Math.max(0.04, v.daysLeft / total));
 }
+
+export const STATUS_STYLE: Record<
+  DocumentStatus,
+  { badge: string; bar: string; dot: string; card: string; track: string }
+> = {
+  valid: {
+    badge: "bg-[#DFF1E7] text-[#175C39]",
+    bar: "bg-[#1F7A4D]",
+    dot: "bg-[#1F7A4D]",
+    card: "bg-white shadow-[0_1px_0_#E4DED4]",
+    track: "bg-[#ECE7DE]",
+  },
+  soon: {
+    badge: "bg-[#FCE8D0] text-[#8A4300]",
+    bar: "bg-[#B85C00]",
+    dot: "bg-[#B85C00]",
+    card: "bg-[#FFF8EF] shadow-[0_0_0_1px_#F6DFC2]",
+    track: "bg-black/[0.06]",
+  },
+  urgent: {
+    badge: "bg-[#FADAD7] text-[#9A1F17]",
+    bar: "bg-[#B3261E]",
+    dot: "bg-[#B3261E]",
+    card: "bg-[#FEF1F0] shadow-[0_0_0_1px_#F5CFCB]",
+    track: "bg-black/[0.06]",
+  },
+  expired: {
+    badge: "bg-[#FADAD7] text-[#9A1F17]",
+    bar: "bg-[#B3261E]",
+    dot: "bg-[#B3261E]",
+    card: "bg-[#FEF1F0] shadow-[0_0_0_1px_#F5CFCB]",
+    track: "bg-black/[0.06]",
+  },
+};

@@ -13,7 +13,7 @@ const TABS = [
   { href: "/", label: "Accueil", d: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" },
   { href: "/famille", label: "Famille", d: "M12 8a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18 14.8c2 .6 3.3 2.3 3.5 5" },
   { href: "/rappels", label: "Rappels", d: "M6 9a6 6 0 1112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9zM10 20a2 2 0 004 0" },
-  { href: "/reglages", label: "Réglages", d: "M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" },
+  { href: "/reglages", label: "Réglages", d: "M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" },
 ];
 
 export function TabBar() {

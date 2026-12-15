@@ -3,22 +3,7 @@ import Link from "next/link";
 import { useDisplayName } from "@/data/hooks";
 import { useAuth } from "./AuthProvider";
 
-function LogoMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="grid h-9 w-9 place-items-center rounded-xl bg-brand shadow-[0_1px_0_rgba(0,0,0,0.12)]"
-    >
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-        <path d="M14 3v5h5" />
-        <path d="m9 14 2 2 4-4" />
-      </svg>
-    </span>
-  );
-}
-
-/** En-tête : identité de l'app à gauche, pastille du compte (photo Google ou initiale) à droite. */
+/** En-tête minimal : wordmark à gauche, avatar du compte à droite. */
 export function AccountBar() {
   const { user } = useAuth();
   const { name } = useDisplayName();
@@ -26,29 +11,37 @@ export function AccountBar() {
   const initial = label.charAt(0).toUpperCase();
 
   return (
-    <header className="mb-4 flex items-center justify-between">
-      <Link href="/" aria-label="MindDoc, accueil" className="flex min-h-11 items-center gap-2.5">
-        <LogoMark />
-        <span className="font-display text-[22px] leading-none tracking-tight">
-          Mind<span className="text-brand">Doc</span>
-        </span>
+    <header className="mb-6 flex items-center justify-between">
+      <Link
+        href="/"
+        aria-label="MindDoc, accueil"
+        className="flex min-h-11 items-center font-display text-[22px] leading-none tracking-tight"
+      >
+        Mind<span className="text-brand">Doc</span>
       </Link>
 
       {user && (
         <Link
           href="/reglages"
           aria-label={`Compte connecté : ${label}. Ouvrir les réglages`}
-          className="flex min-h-11 items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3.5 shadow-[0_1px_0_#E4DED4] active:opacity-90"
+          className="grid h-11 w-11 place-items-center rounded-full transition-opacity active:opacity-70"
         >
           {user.photoURL ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
+            <img
+              src={user.photoURL}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="h-9 w-9 rounded-full ring-1 ring-black/5"
+            />
           ) : (
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-brand font-display text-sm text-white">
+            <span
+              aria-hidden="true"
+              className="grid h-9 w-9 place-items-center rounded-full bg-brand/10 font-display text-sm text-brand ring-1 ring-brand/10"
+            >
               {initial}
             </span>
           )}
-          <span className="max-w-[7rem] truncate text-[13px] font-semibold">{label}</span>
         </Link>
       )}
     </header>
