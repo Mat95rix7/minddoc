@@ -15,7 +15,7 @@ export function AccountBar() {
       <Link
         href="/"
         aria-label="MindDoc, accueil"
-        className="flex min-h-11 items-center font-display text-[22px] leading-none tracking-tight"
+        className="flex min-h-11 items-center font-display text-[32px] leading-none tracking-tight"
       >
         Mind<span className="text-brand">Doc</span>
       </Link>
