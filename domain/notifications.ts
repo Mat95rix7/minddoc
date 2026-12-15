@@ -50,7 +50,7 @@ export function buildReminderNotification(items: ReminderNotice[], today: ISODat
   return {
     title,
     body: `${summary} Pensez au renouvellement.`.slice(0, 300),
-    url: "/rappels",
+    url: "/echeances",
     tag: `minddoc-rappel-${today}`,
   };
 }

@@ -71,7 +71,7 @@ function detectPlatform(): "ios" | "android" | "desktop" {
 function internalUrl(value: unknown): string {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
     ? value
-    : "/rappels";
+    : "/echeances";
 }
 
 /** Empreinte SHA-256 du jeton : identifiant de document Firestore sûr et stable. */
