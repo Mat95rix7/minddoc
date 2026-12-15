@@ -58,9 +58,12 @@ if (apiKey && projectId && messagingSenderId && appId) {
     const messaging = getMessaging(app);
 
     onBackgroundMessage(messaging, (payload) => {
+      // Un message contenant un bloc `notification` est déjà affiché par le SDK Firebase.
+      // Nos rappels sont data-only : c'est donc ce handler qui les affiche.
+      if (payload.notification) return;
       const data = payload.data ?? {};
-      const title = data.title || payload.notification?.title || "MindDoc";
-      const body = data.body || payload.notification?.body || "";
+      const title = data.title || "MindDoc";
+      const body = data.body || "";
       const url = safeNotificationUrl(data.url);
       const tag = typeof data.tag === "string" && data.tag ? data.tag : undefined;
 

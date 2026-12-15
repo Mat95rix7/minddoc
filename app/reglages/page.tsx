@@ -56,7 +56,7 @@ const PUSH_HELP: Record<PushUiStatus, string> = {
   install:
     "Sur iPhone et iPad, ajoutez d'abord MindDoc à l'écran d'accueil (Partager > Sur l'écran d'accueil), puis ouvrez l'application depuis son icône pour activer les notifications.",
   "not-configured":
-    "L'envoi de notifications n'est pas encore configuré (clé VAPID Firebase manquante). Consultez le README pour terminer la configuration.",
+    "Les notifications ne sont pas configurées dans cette version : NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID et NEXT_PUBLIC_FIREBASE_VAPID_KEY doivent être définies sur Vercel (environnement Production), puis l'application doit être redéployée.",
   error:
     "Impossible d'activer les notifications pour le moment. Vérifiez votre connexion puis réessayez.",
 };
