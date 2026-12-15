@@ -175,6 +175,9 @@ export default function Settings() {
   const { confirm, dialog } = useConfirm();
   const disabled = busy !== null;
 
+  const isOwner =
+  process.env.NODE_ENV !== "production" || (!!uid && uid === process.env.NEXT_PUBLIC_ADMIN_UID);
+
   useEffect(() => {
     if (!uid) return;
     let cancelled = false;
@@ -358,7 +361,7 @@ export default function Settings() {
             />
           </span>
         </button>
-        {pushStatus === "enabled" && (
+        {pushStatus === "enabled" && isOwner && (
           <button type="button" className={row} onClick={onTestPush} disabled={pushBusy}>
             <span className="text-brand">
               <Icon d={ICON_BELL} />

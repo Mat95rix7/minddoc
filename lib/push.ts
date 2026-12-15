@@ -16,7 +16,7 @@ const SENDER_ID = process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID;
 if (typeof window !== "undefined" && (!VAPID_KEY || !SENDER_ID)) {
   console.warn(
     "[push] Notifications non configurées : NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID et/ou " +
-      "FIREBASE_VAPID_KEY sont absents du build (variables à définir sur Vercel puis redéployer).",
+      "NEXT_PUBLIC_FIREBASE_VAPID_KEY sont absents du build (variables à définir sur Vercel puis redéployer).",
   );
 }
 
