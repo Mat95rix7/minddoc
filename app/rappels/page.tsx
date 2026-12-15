@@ -56,7 +56,7 @@ export default function Reminders() {
       </button>
       <p className="mt-2 text-[13px] text-mute">
         Importez le fichier dans Google Agenda, Apple Calendrier ou Outlook : les rappels sonneront même si vous n&apos;ouvrez jamais l&apos;app.
-        Les rappels par e-mail et notification arriveront dans une prochaine version.
+        Activez les notifications dans Réglages pour recevoir aussi les rappels sur votre téléphone.
       </p>
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, daysBetween, isValidISODate, msUntilNextMidnight, todayISO } from "./dates";
+import { addDays, addMonths, daysBetween, isValidISODate, msUntilNextMidnight, todayISO, todayInTimeZone } from "./dates";
 
 describe("addMonths", () => {
   it("ramène au dernier jour du mois quand le jour n'existe pas", () => {
@@ -34,6 +34,15 @@ describe("todayISO", () => {
   it("utilise le fuseau local et non UTC", () => {
     expect(todayISO(new Date(2024, 0, 5, 23, 30))).toBe("2024-01-05");
     expect(todayISO(new Date(2024, 11, 31, 0, 1))).toBe("2024-12-31");
+  });
+});
+
+describe("todayInTimeZone", () => {
+  it("donne la date locale du fuseau demandé", () => {
+    const lateUtc = new Date("2026-12-15T23:30:00Z");
+    expect(todayInTimeZone("UTC", lateUtc)).toBe("2026-12-15");
+    expect(todayInTimeZone("Europe/Paris", lateUtc)).toBe("2026-12-16");
+    expect(todayInTimeZone("America/New_York", lateUtc)).toBe("2026-12-15");
   });
 });
 

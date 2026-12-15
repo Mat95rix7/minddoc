@@ -6,6 +6,7 @@ import { TabBar } from "@/components/TabBar";
 import { AuthProvider } from "@/components/AuthProvider";
 import { AuthGate } from "@/components/AuthGate";
 import { SerwistProvider } from "@/components/SerwistClient";
+import { PushManager } from "@/components/PushManager";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk", weight: "700" });
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main id="contenu" tabIndex={-1} className="mx-auto min-h-dvh max-w-md px-5 pb-32 pt-12">
               <AuthGate>{children}</AuthGate>
             </main>
+            <PushManager />
             <Suspense fallback={null}>
               <TabBar />
             </Suspense>

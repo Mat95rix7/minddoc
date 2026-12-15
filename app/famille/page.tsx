@@ -65,7 +65,7 @@ export default function Family() {
                 {worst && (
                   <span
                     title={`Statut : ${STATUS_LABEL[worst.status]}`}
-                    className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#F8F5EF] px-2.5 py-1 text-[12px] font-medium"
+                    className="flex shrink-0 items-center gap-1.5 rounded-full  px-2.5 py-1 text-[12px] font-medium"
                     aria-hidden="true"
                   >
                     <span className={`h-2.5 w-2.5 rounded-full ${STATUS_STYLE[worst.status].dot}`} />
@@ -73,9 +73,6 @@ export default function Family() {
                 )}
                 {worst && <span className="sr-only">Statut : {STATUS_LABEL[worst.status]}</span>}
               </Link>
-
-              {/* Séparateur + action, dans la carte */}
-              <div className="mx-1 h-8 w-px shrink-0 bg-[#EDE7DB]" aria-hidden="true" />
             </li>
           );
         })}

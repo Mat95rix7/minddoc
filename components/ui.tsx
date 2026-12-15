@@ -27,53 +27,6 @@ export function StatusBadge({ v }: { v: DocView }) {
  * Carte de document. `actions` (boutons d'icône) s'affiche dans un pied de carte,
  * en dehors du lien : la carte reste cliquable sans imbriquer de bouton dans un <a>.
  */
-// export function DocCard({
-//   v,
-//   href,
-//   showPerson = true,
-// }: {
-//   v: DocView;
-//   href?: string;
-//   showPerson?: boolean;
-// }) {
-//   const content = (
-//     <div className="p-4">
-//       <div className="flex items-center gap-3.5">
-//         {showPerson && <Avatar person={v.person} />}
-//         <div className="min-w-0 flex-1">
-//           <div className="font-semibold">{v.label}</div>
-//           <div className="truncate text-[13px] text-mute">
-//             {showPerson && v.person ? `${v.person.firstName} · ` : ""}
-//             expire le <time dateTime={v.doc.expiryDate}>{formatDate(v.doc.expiryDate)}</time>
-//           </div>
-//         </div>
-//         <StatusBadge v={v} />
-//         {href && (
-//           <span aria-hidden="true" className="shrink-0 text-xl leading-none text-mute">›</span>
-//         )}
-//       </div>
-//       <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#ECE7DE]">
-//         <div
-//           className={`h-full rounded-full ${STATUS_STYLE[v.status].bar}`}
-//           style={{ width: `${progress(v) * 100}%` }}
-//         />
-//       </div>
-//     </div>
-//   );
-
-//   const cardClass = "block overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_#E4DED4]";
-
-//   return href ? (
-//     <Link
-//       href={href}
-//       className={`${cardClass} outline-none focus-visible:ring-2 focus-visible:ring-black/20 active:bg-sand/60`}
-//     >
-//       {content}
-//     </Link>
-//   ) : (
-//     <div className={cardClass}>{content}</div>
-//   );
-// }
 
 export function DocCard({ v, href, showPerson = true }: { v: DocView; href?: string; showPerson?: boolean }) {
   const s = STATUS_STYLE[v.status];
@@ -85,7 +38,7 @@ export function DocCard({ v, href, showPerson = true }: { v: DocView; href?: str
         <div className="min-w-0 flex-1">
           <div className="font-semibold">{v.label}</div>
           <div className="truncate text-[13px] text-mute">
-            {showPerson && v.person ? `${v.person.firstName} · ` : ""}
+            <span className="font-semibold text-amber-800">{showPerson && v.person ? `${v.person.firstName} · ` : ""}</span>
             expire le <time dateTime={v.doc.expiryDate}>{formatDate(v.doc.expiryDate)}</time>
           </div>
         </div>
@@ -111,6 +64,7 @@ export function DocCard({ v, href, showPerson = true }: { v: DocView; href?: str
     <div className={cardClass}>{content}</div>
   );
 }
+
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-2 mt-6 text-[13px] font-semibold uppercase tracking-wider text-mute">{children}</h2>;
 }

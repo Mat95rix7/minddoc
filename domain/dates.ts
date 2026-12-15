@@ -16,6 +16,22 @@ export function todayISO(now: Date = new Date()): ISODate {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
+/**
+ * Date du jour dans un fuseau horaire IANA donné (ex. « Europe/Paris »).
+ * Utilisée côté serveur pour que le cron raisonne sur la date locale des utilisateurs,
+ * pas sur celle du serveur (souvent UTC).
+ */
+export function todayInTimeZone(timeZone: string, now: Date = new Date()): ISODate {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
 /** Délai avant le prochain minuit local, avec un plancher d'une seconde. */
 export function msUntilNextMidnight(now: Date = new Date()): number {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);

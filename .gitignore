@@ -43,3 +43,10 @@ firestore-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# secrets (comptes de service Firebase) : ne jamais committer
+*-firebase-adminsdk-*.json
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+minddoc.json

@@ -27,8 +27,23 @@ function deploymentRevision() {
 const revision = deploymentRevision();
 const PAGES = ["/", "/famille", "/rappels", "/reglages", "/document/new", "/~offline"];
 
+// Le service worker est compilé par esbuild en dehors du graphe Next.js :
+// on lui injecte explicitement la configuration publique Firebase au build.
+const FIREBASE_SW_ENV = [
+  "NEXT_PUBLIC_FIREBASE_API_KEY",
+  "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
+  "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+  "NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID",
+  "NEXT_PUBLIC_FIREBASE_APP_ID",
+] as const;
+
+const swDefine = Object.fromEntries(
+  FIREBASE_SW_ENV.map((key) => [`process.env.${key}`, JSON.stringify(process.env[key] ?? "")]),
+);
+
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute({
   additionalPrecacheEntries: PAGES.map((url) => ({ url, revision })),
   swSrc: "app/sw.ts",
   useNativeEsbuild: true,
+  esbuildOptions: { define: swDefine },
 });

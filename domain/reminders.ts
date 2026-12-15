@@ -20,3 +20,15 @@ export function nextReminderAt(
 ): ISODate | null {
   return computeReminderDates(type, expiryDate).find((d) => d >= today) ?? null;
 }
+
+/**
+ * Prochain rappel strictement postérieur à `today`.
+ * Utilisé par le cron une fois le rappel du jour envoyé, pour ne pas le renvoyer le lendemain.
+ */
+export function nextReminderAfter(
+  type: DocumentTypeId,
+  expiryDate: ISODate,
+  today: ISODate = todayISO()
+): ISODate | null {
+  return computeReminderDates(type, expiryDate).find((d) => d > today) ?? null;
+}

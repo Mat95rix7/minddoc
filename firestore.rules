@@ -50,13 +50,28 @@ service cloud.firestore {
         && isValidId(data.personId)
         && data.type in [
           'passport', 'national_id', 'driving_license',
-          'residence_permit', 'visa', 'other'
+          'residence_permit', 'visa', 'consular_card', 'other'
         ]
         && isISODate(data.expiryDate)
         && (!data.keys().hasAny(['issueDate'])
           || data.issueDate == null
           || (isISODate(data.issueDate) && data.issueDate <= data.expiryDate))
         && (data.nextReminderAt == null || isISODate(data.nextReminderAt));
+    }
+
+    // Appareil abonné aux notifications push. L'identifiant est l'empreinte SHA-256 du jeton FCM.
+    function isValidDeviceId(value) {
+      return value is string && value.matches('^[0-9a-f]{64}$');
+    }
+
+    function validDevice(data) {
+      return data.keys().hasAll(['token', 'platform', 'updatedAt'])
+        && data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+        && data.token is string
+        && data.token.size() >= 20
+        && data.token.size() <= 4096
+        && data.platform in ['ios', 'android', 'desktop']
+        && data.updatedAt is timestamp;
     }
 
     match /families/{familyId}/people/{personId} {
@@ -69,6 +84,13 @@ service cloud.firestore {
       allow read, delete: if isOwner(familyId);
       allow create, update: if isOwner(familyId)
         && validDocument(request.resource.data, docId);
+    }
+
+    match /families/{familyId}/devices/{deviceId} {
+      allow read, delete: if isOwner(familyId);
+      allow create, update: if isOwner(familyId)
+        && isValidDeviceId(deviceId)
+        && validDevice(request.resource.data);
     }
 
     // Tout le reste est interdit.

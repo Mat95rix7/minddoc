@@ -5,6 +5,7 @@ import {
   signInWithEmailLink, signInWithPopup, signOut as fbSignOut, type User,
 } from "firebase/auth";
 import { firebase } from "@/lib/firebase";
+import { disablePush } from "@/lib/push";
 
 interface AuthCtx {
   user: User | null;
@@ -170,6 +171,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       storeEmail(email);
     },
     signOut: async () => {
+      const uid = user?.uid;
+      if (uid) {
+        // Retire l'appareil avant de fermer la session : les rappels de ce compte
+        // ne doivent plus arriver sur un appareil déconnecté.
+        try {
+          await disablePush(uid);
+        } catch (error) {
+          console.warn("[push] désinscription à la déconnexion impossible", error);
+        }
+      }
       await track("Déconnexion", () => fbSignOut(firebase().auth));
       setLinkError(null);
     },

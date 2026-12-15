@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { repo } from "@/data/repo";
 import { DataError } from "@/data/errors";
 import { useAuth } from "@/components/AuthProvider";
@@ -7,6 +7,13 @@ import { useConfirm } from "@/components/ConfirmSheet";
 import { Feedback, type FeedbackStatus } from "@/components/Feedback";
 import { setDisplayName, useDisplayName } from "@/data/hooks";
 import { downloadFile } from "@/lib/ics";
+import {
+  disablePush,
+  enablePush,
+  getPushStatus,
+  sendTestNotification,
+  type PushStatus,
+} from "@/lib/push";
 import { btnOutline, btnPrimary, SectionTitle } from "@/components/ui";
 
 const card = "overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_#E4DED4] divide-y divide-[#EFEAE1]";
@@ -22,6 +29,40 @@ const Icon = ({ d }: { d: string }) => (
 const ICON_DOWNLOAD = "M12 3v12M7 10l5 5 5-5M4 20h16";
 const ICON_UPLOAD = "M12 15V3M7 8l5-5 5 5M4 20h16";
 const ICON_LOGOUT = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
+const ICON_BELL = "M6 9a6 6 0 1112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9zM10 20a2 2 0 004 0";
+
+type PushUiStatus = PushStatus | "loading";
+
+const PUSH_LABELS: Record<PushUiStatus, string> = {
+  loading: "Vérification…",
+  enabled: "Activées sur cet appareil",
+  disabled: "Désactivées",
+  denied: "Bloquées par le navigateur",
+  unsupported: "Non prises en charge",
+  install: "À installer sur l'écran d'accueil",
+  "not-configured": "Non configurées",
+  error: "Erreur d'activation",
+};
+
+const PUSH_HELP: Record<PushUiStatus, string> = {
+  loading: "Vérification des notifications sur cet appareil…",
+  enabled: "Les rappels de documents seront envoyés sur cet appareil, même lorsque l'application est fermée.",
+  disabled:
+    "Activez les notifications pour recevoir les rappels de documents sur cet appareil, même lorsque l'application est fermée.",
+  denied:
+    "Les notifications sont bloquées pour MindDoc. Autorisez-les dans les réglages du navigateur (ou de l'application), puis revenez sur cette page.",
+  unsupported:
+    "Ce navigateur ou cet appareil ne prend pas en charge les notifications push.",
+  install:
+    "Sur iPhone et iPad, ajoutez d'abord MindDoc à l'écran d'accueil (Partager > Sur l'écran d'accueil), puis ouvrez l'application depuis son icône pour activer les notifications.",
+  "not-configured":
+    "L'envoi de notifications n'est pas encore configuré (clé VAPID Firebase manquante). Consultez le README pour terminer la configuration.",
+  error:
+    "Impossible d'activer les notifications pour le moment. Vérifiez votre connexion puis réessayez.",
+};
+
+const pushCanToggle = (status: PushUiStatus) =>
+  status === "enabled" || status === "disabled" || status === "error";
 
 const Chevron = () => (
   <span aria-hidden="true" className="ml-auto shrink-0 text-xl leading-none text-mute">›</span>
@@ -125,10 +166,73 @@ export default function Settings() {
   const [backupStatus, setBackupStatus] = useState<FeedbackStatus>(null);
   const [clearStatus, setClearStatus] = useState<FeedbackStatus>(null);
   const [busy, setBusy] = useState<"export" | "import" | "clear" | null>(null);
+  const [pushStatus, setPushStatus] = useState<PushUiStatus>("loading");
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState<FeedbackStatus>(null);
   const { user, signOut } = useAuth();
+  const uid = user?.uid;
   const { name, custom } = useDisplayName();
   const { confirm, dialog } = useConfirm();
   const disabled = busy !== null;
+
+  useEffect(() => {
+    if (!uid) return;
+    let cancelled = false;
+    getPushStatus(uid)
+      .then((status) => {
+        if (!cancelled) setPushStatus(status);
+      })
+      .catch((error) => {
+        console.warn("[push] statut indisponible", error);
+        if (!cancelled) setPushStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [uid]);
+
+  async function onTogglePush() {
+    if (!uid || pushBusy || !pushCanToggle(pushStatus)) return;
+    setPushBusy(true);
+    setPushFeedback(null);
+    try {
+      if (pushStatus === "enabled") {
+        await disablePush(uid);
+        setPushStatus("disabled");
+        setPushFeedback({ kind: "success", text: "Notifications désactivées sur cet appareil." });
+        return;
+      }
+      const next = await enablePush(uid);
+      setPushStatus(next);
+      if (next === "enabled") {
+        setPushFeedback({ kind: "success", text: "Notifications activées sur cet appareil." });
+      } else if (next === "denied") {
+        setPushFeedback({
+          kind: "error",
+          text: "Notifications bloquées. Autorisez-les dans les réglages du navigateur puis réessayez.",
+        });
+      } else if (next === "disabled") {
+        setPushFeedback({ kind: "info", text: "Autorisation non accordée : notifications désactivées." });
+      } else if (next === "error") {
+        setPushFeedback({
+          kind: "error",
+          text: "Impossible d'activer les notifications. Vérifiez votre connexion puis réessayez.",
+        });
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function onTestPush() {
+    setPushFeedback(null);
+    const ok = await sendTestNotification();
+    setPushFeedback(
+      ok
+        ? { kind: "success", text: "Notification de test envoyée." }
+        : { kind: "error", text: "Impossible d'afficher la notification de test sur cet appareil." },
+    );
+  }
 
   async function onExport() {
     setBusy("export");
@@ -221,6 +325,52 @@ export default function Settings() {
             onSignOut={() => signOut()}
           />
         )}
+      </div>
+
+      <SectionTitle>Notifications</SectionTitle>
+      <div className={card}>
+        <button
+          type="button"
+          className={`${row} text-[15px] font-medium`}
+          onClick={onTogglePush}
+          disabled={pushBusy || !pushCanToggle(pushStatus)}
+          aria-pressed={pushStatus === "enabled"}
+        >
+          <span className={pushStatus === "enabled" ? "text-brand" : "text-mute"}>
+            <Icon d={ICON_BELL} />
+          </span>
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block">Notifications</span>
+            <span className="block text-[13px] font-normal text-mute">
+              {pushBusy ? "Mise à jour…" : PUSH_LABELS[pushStatus]}
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
+              pushStatus === "enabled" ? "bg-brand" : "bg-[#D8D2C7]"
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${
+                pushStatus === "enabled" ? "translate-x-[22px]" : "translate-x-0.5"
+              }`}
+            />
+          </span>
+        </button>
+        {pushStatus === "enabled" && (
+          <button type="button" className={row} onClick={onTestPush} disabled={pushBusy}>
+            <span className="text-brand">
+              <Icon d={ICON_BELL} />
+            </span>
+            <span className="text-[15px] font-medium">Envoyer une notification de test</span>
+            <Chevron />
+          </button>
+        )}
+      </div>
+      <p className="mt-2 px-1 text-[13px] leading-relaxed text-mute">{PUSH_HELP[pushStatus]}</p>
+      <div className="mt-2">
+        <Feedback status={pushFeedback} onDismiss={() => setPushFeedback(null)} />
       </div>
 
       <SectionTitle>Sauvegarde</SectionTitle>
