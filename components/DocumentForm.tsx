@@ -42,7 +42,7 @@ export function DocumentForm({
     return (
       <p>
         Ajoutez d&apos;abord une personne dans{" "}
-        <Link href="/famille" className="font-semibold text-brand">Famille</Link>.
+        <Link href="/family" className="font-semibold text-brand">Famille</Link>.
       </p>
     );
   }

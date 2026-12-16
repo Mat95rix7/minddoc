@@ -25,7 +25,7 @@ function deploymentRevision() {
 }
 
 const revision = deploymentRevision();
-const PAGES = ["/", "/famille", "/echeances", "/reglages", "/document/new", "/~offline"];
+const PAGES = ["/", "/family", "/deadlines", "/settings", "/document/new", "/~offline"];
 
 // Le service worker est compilé par esbuild en dehors du graphe Next.js :
 // on lui injecte explicitement la configuration publique Firebase au build.

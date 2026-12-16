@@ -9,7 +9,7 @@ describe("buildReminderNotification", () => {
     );
     expect(notice.title).toBe("Rappel MindDoc");
     expect(notice.body).toContain("Passeport de Hugo expire le 31/12/2026");
-    expect(notice.url).toBe("/echeances");
+    expect(notice.url).toBe("/deadlines");
     expect(notice.tag).toBe("minddoc-rappel-2026-11-30");
   });
 

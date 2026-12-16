@@ -22,7 +22,7 @@ export function AccountBar() {
 
       {user && (
         <Link
-          href="/reglages"
+          href="/settings"
           aria-label={`Compte connecté : ${label}. Ouvrir les réglages`}
           className="grid h-11 w-11 place-items-center rounded-full transition-opacity active:opacity-70"
         >

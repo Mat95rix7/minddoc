@@ -71,7 +71,7 @@ function detectPlatform(): "ios" | "android" | "desktop" {
 function internalUrl(value: unknown): string {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
     ? value
-    : "/echeances";
+    : "/deadlines";
 }
 
 /** Empreinte SHA-256 du jeton : identifiant de document Firestore sûr et stable. */
@@ -320,7 +320,7 @@ export async function sendTestNotification(): Promise<boolean> {
       body: "Les notifications fonctionnent sur cet appareil.",
       icon: ICON,
       badge: BADGE,
-      data: { url: "/reglages" },
+      data: { url: "/settings" },
       tag: "minddoc-test",
     });
     return true;

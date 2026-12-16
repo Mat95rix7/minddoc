@@ -26,7 +26,7 @@ export default function Dashboard() {
           Suivez les dates d&apos;expiration des documents d&apos;identité de toute la famille et recevez des rappels bien avant qu&apos;il ne soit trop tard.
           Vos données sont synchronisées avec votre compte et restent accessibles hors ligne. Nous ne stockons jamais les numéros de documents.
         </p>
-        <Link href="/famille" className={btnPrimary}>Ajouter une première personne</Link>
+        <Link href="/family" className={btnPrimary}>Ajouter une première personne</Link>
         <button type="button" onClick={() => repo.seedDemo()} className={btnOutline}>Essayer avec des données de démo</button>
       </div>
     );
@@ -37,47 +37,6 @@ export default function Dashboard() {
   const attention = views.filter((v) => v.status !== "valid");
   const fine = views.filter((v) => v.status === "valid");
   const first = attention[0];
-
-//   return (
-//     <div>
-//       <p className="text-[13px] capitalize text-mute">{DATE_FMT.format(parseISO(today))}</p>
-//       <h1 className="font-display text-3xl leading-tight">Bonjour{firstName ? ` ${firstName}` : ""}</h1>
-
-//       <section className="mt-5 rounded-3xl bg-brand p-5 text-white">
-//         <p className="font-display text-[22px] leading-tight">
-//           {attention.length === 0
-//             ? views.length === 0 ? "Aucun document pour l'instant" : "Tout est à jour"
-//             : `${attention.length} document${attention.length > 1 ? "s" : ""} demande${attention.length > 1 ? "nt" : ""} votre attention`}
-//         </p>
-//         <p className="mt-2 text-sm text-[#D7EDE8]">
-//           {first
-//             ? `Prochaine échéance : ${first.label}${first.person ? ` de ${first.person.firstName}` : ""}, ${formatIn(first.daysLeft)}.`
-//             : "Ajoutez un document pour démarrer le suivi."}
-//         </p>
-//       </section>
-
-//       {attention.length > 0 && (
-//         <>
-//           <SectionTitle>À surveiller</SectionTitle>
-//           <div className="flex flex-col gap-3">
-//             {attention.map((v) => <DocCard key={v.doc.id} v={v} href={`/document/${v.doc.id}`} />)}
-//           </div>
-//         </>
-//       )}
-
-//       <Link href="/document/new" className={`${btnPrimary} mt-6`}>Ajouter un document</Link>
-      
-//       {fine.length > 0 && (
-//         <>
-//           <SectionTitle>Tout va bien</SectionTitle>
-//           <div className="flex flex-col gap-3">
-//             {fine.map((v) => <DocCard key={v.doc.id} v={v} href={`/document/${v.doc.id}`} />)}
-//           </div>
-//         </>
-//       )}
-//     </div>
-//   );
-// }
   const total = views.length;
 
   return (
@@ -111,7 +70,7 @@ export default function Dashboard() {
 
       {fine.length > 0 && (
         <Link
-          href="/echeances"
+          href="/deadlines"
           className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl bg-white px-4 shadow-[0_1px_0_#E4DED4] active:bg-sand/60"
         >
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#1F7A4D]" />

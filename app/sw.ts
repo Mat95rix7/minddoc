@@ -47,7 +47,7 @@ const appId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID;
 function safeNotificationUrl(value: unknown): string {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
     ? value
-    : "/echeances";
+    : "/deadlines";
 }
 
 if (apiKey && projectId && messagingSenderId && appId) {

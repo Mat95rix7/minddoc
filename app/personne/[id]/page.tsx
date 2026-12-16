@@ -68,7 +68,7 @@ function PersonContent() {
   if (!people || !docs || !today) return <p className="text-mute">Chargement…</p>;
 
   const person = people.find((p) => p.id === id);
-  if (!person) return <p>Personne introuvable. <Link href="/famille" className="font-semibold text-brand">Retour</Link></p>;
+  if (!person) return <p>Personne introuvable. <Link href="/family" className="font-semibold text-brand">Retour</Link></p>;
 
   const views = buildViews(docs.filter((d) => d.personId === id), people, today);
   const upcoming = views
@@ -84,12 +84,12 @@ function PersonContent() {
     });
     if (!ok) return;
     repo.deletePerson(id);
-    router.push("/famille");
+    router.push("/family");
   }
 
   return (
     <div>
-      <Link href="/famille" className="inline-flex min-h-11 items-center font-semibold text-brand">‹ Famille</Link>
+      <Link href="/family" className="inline-flex min-h-11 items-center font-semibold text-brand">‹ Famille</Link>
 
       <button
         type="button"
