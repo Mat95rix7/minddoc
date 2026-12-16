@@ -6,7 +6,6 @@ import { useAuth } from "./AuthProvider";
 import { Feedback } from "./Feedback";
 import { WriteErrorBanner } from "./WriteErrorBanner";
 import { btnOutline, btnPrimary } from "./ui";
-import { HomePageFooter } from "./Footer";
 
 const AUTH_MESSAGES: Record<string, string> = {
   "auth/operation-not-allowed":
