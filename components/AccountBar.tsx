@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useDisplayName } from "@/data/hooks";
 import { useAuth } from "./AuthProvider";
+import Image from "next/image";
 
 /** En-tête minimal : wordmark à gauche, avatar du compte à droite. */
 export function AccountBar() {
@@ -15,9 +16,14 @@ export function AccountBar() {
       <Link
         href="/dashboard"
         aria-label="MindDoc, accueil"
-        className="flex min-h-11 items-center font-display text-[32px] leading-none tracking-tight"
+        className="flex min-h-11 items-center gap-2 font-display text-[32px] leading-none tracking-tight"
       >
-        Mind<span className="text-brand">Doc</span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white">
+              M
+        </span>
+        <span>
+          Mind<span className="text-brand">Doc</span>
+        </span>
       </Link>
 
       {user && (

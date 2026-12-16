@@ -188,7 +188,7 @@ export default function Dashboard() {
               <Link
                 key={v.doc.id}
                 href={`/document/${v.doc.id}`}
-                className="flex items-center justify-between gap-3 border-t border-ink/5 py-4 active:bg-sand/60"
+                className="flex items-center justify-between gap-3 border-t border-ink/5 py-2 active:bg-sand/60"
               >
                 <span className="flex min-w-0 items-center gap-3">
                   <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${color}`} />

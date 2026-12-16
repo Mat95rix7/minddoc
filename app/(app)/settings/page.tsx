@@ -14,10 +14,10 @@ import {
   sendTestNotification,
   type PushStatus,
 } from "@/lib/push";
-import { btnOutline, btnPrimary, SectionTitle } from "@/components/ui";
+import { btnDanger, btnOutline, btnPrimary, SectionTitle } from "@/components/ui";
 
 const card = "overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_#E4DED4] divide-y divide-[#EFEAE1]";
-const row = "flex min-h-14 w-full items-center gap-3 px-4 text-left active:bg-sand/60 disabled:opacity-40";
+const row = "flex min-h-14 w-full items-center justify-center gap-3 px-4 text-left active:bg-sand/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed";
 
 const Icon = ({ d }: { d: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -101,7 +101,7 @@ function ProfileCard({
             <p className="truncate text-[13px] text-mute">{email}</p>
           </div>
           {!editing && (
-            <button type="button" onClick={startEdit} className="min-h-11 shrink-0 px-1 text-[13px] font-semibold text-brand">
+            <button type="button" onClick={startEdit} className="min-h-11 shrink-0 px-1 text-[13px] font-semibold text-brand cursor-pointer">
               Modifier
             </button>
           )}
@@ -138,7 +138,7 @@ function ProfileCard({
           </form>
         )}
 
-        <button type="button" className={`${row} text-[15px] font-medium`} onClick={onSignOut}>
+        <button type="button" className={`${row} text-[15px] font-medium bg-amber-100 cursor-pointer`} onClick={onSignOut}>
           <span className="text-mute"><Icon d={ICON_LOGOUT} /></span>
           Se déconnecter
         </button>
@@ -407,7 +407,8 @@ export default function Settings() {
           type="button"
           onClick={onClear}
           disabled={disabled}
-          className="min-h-11 px-4 text-sm font-semibold text-[#9A1F17] disabled:opacity-40"
+          className={`${btnDanger} disabled:opacity-40`}
+          // className="min-h-11 px-4 text-sm font-semibold text-[#9A1F17] disabled:opacity-40"
         >
           {busy === "clear" ? "Suppression en cours…" : "Tout supprimer"}
         </button>
