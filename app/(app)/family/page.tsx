@@ -52,12 +52,36 @@ export default function Family() {
   return (
     <div>
       <h1 className="font-display text-3xl leading-tight">Famille</h1>
+
+      {adding ? (
+        <form onSubmit={add} className="mt-5 rounded-2xl bg-white p-4 shadow-[0_1px_0_#E4DED4]">
+          <label htmlFor="fn" className="text-[13px] font-semibold">Prénom</label>
+          <input
+            id="fn" name="firstName" autoComplete="given-name" value={name} maxLength={MAX_FIRST_NAME} autoFocus
+            onChange={(e) => setName(e.target.value)} placeholder="Ex. Camille"
+            className="mt-2 h-12 w-full rounded-xl border-[1.5px] border-line bg-white px-3 text-base"
+          />
+          <label className="mt-2 flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" checked={isChild} onChange={(e) => setIsChild(e.target.checked)} className="h-5 w-5 accent-brand" />
+            C&apos;est un enfant (mineur)
+          </label>
+          <div className="mt-3 flex gap-3">
+            <button type="button" onClick={close} className={btnOutline}>Annuler</button>
+            <button type="submit" disabled={!name.trim()} className={`${btnPrimary} disabled:opacity-40`}>Ajouter</button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setAdding(true)} className={`${btnPrimary} mt-5`}>
+          Ajouter une personne
+        </button>
+      )}
+
       {people.length === 0 && !adding && (
         <p className="mt-5 text-mute">Ajoutez les personnes dont vous suivez les documents.</p>
       )}
        <ul className="mt-5 flex flex-col gap-2">
         {people.map((p) => {
-          const mine = views.filter((v) => v.doc.personId === p.id);
+          const mine = views.filter((v) => v.doc.personId === p.id).sort((a, b) => a.daysLeft - b.daysLeft);;
           const worst = mine[0];
           const count = `${mine.length} document${mine.length > 1 ? "s" : ""}`;
 
@@ -96,34 +120,12 @@ export default function Family() {
                   </span>
                 )}
                 {worst && <span className="sr-only">Statut : {STATUS_LABEL[worst.status]}</span>}
+                <span aria-hidden="true" className="shrink-0 text-xl leading-none text-mute">›</span>
               </Link>
             </li>
           );
         })}
       </ul>
-
-      {adding ? (
-        <form onSubmit={add} className="mt-5 rounded-2xl bg-white p-4 shadow-[0_1px_0_#E4DED4]">
-          <label htmlFor="fn" className="text-[13px] font-semibold">Prénom</label>
-          <input
-            id="fn" name="firstName" autoComplete="given-name" value={name} maxLength={MAX_FIRST_NAME} autoFocus
-            onChange={(e) => setName(e.target.value)} placeholder="Ex. Camille"
-            className="mt-2 h-12 w-full rounded-xl border-[1.5px] border-line bg-white px-3 text-base"
-          />
-          <label className="mt-2 flex min-h-11 items-center gap-3 text-sm">
-            <input type="checkbox" checked={isChild} onChange={(e) => setIsChild(e.target.checked)} className="h-5 w-5 accent-brand" />
-            C&apos;est un enfant (mineur)
-          </label>
-          <div className="mt-3 flex gap-3">
-            <button type="button" onClick={close} className={btnOutline}>Annuler</button>
-            <button type="submit" disabled={!name.trim()} className={`${btnPrimary} disabled:opacity-40`}>Ajouter</button>
-          </div>
-        </form>
-      ) : (
-        <button type="button" onClick={() => setAdding(true)} className={`${btnPrimary} mt-5`}>
-          Ajouter une personne
-        </button>
-      )}
     </div>
   );
 }

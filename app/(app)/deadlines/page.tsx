@@ -4,7 +4,7 @@ import { useDocuments, usePeople } from "@/data/hooks";
 import { buildViews, formatDate, type DocView } from "@/lib/format";
 import { buildICS, downloadFile, type IcsEvent } from "@/lib/ics";
 import { useToday } from "@/lib/useToday";
-import { DocCard, SectionTitle } from "@/components/ui";
+import { btnPrimary, DocCard, SectionTitle } from "@/components/ui";
 
 const MONTH_FMT = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -46,6 +46,25 @@ export default function Echeances() {
     <div>
       <h1 className="font-display text-3xl leading-tight">Échéances</h1>
 
+      {views.length > 0 && (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={exportCalendar}
+            className={`${btnPrimary} flex w-full items-center justify-center gap-2 cursor-pointer`}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={ICON_CALENDAR} />
+            </svg>
+            Ajouter à mon agenda
+          </button>
+          <p className="mt-2 text-center text-[13px] text-mute">
+            Recevez les rappels dans Google Agenda, Apple Calendrier ou Outlook.
+          </p>
+        </div>
+      )}
+
       {views.length === 0 && <p className="mt-5 text-mute">Aucun document pour l&apos;instant.</p>}
 
       {[...groups].map(([key, items]) => (
@@ -60,26 +79,6 @@ export default function Echeances() {
           </div>
         </section>
       ))}
-
-      {views.length > 0 && (
-        <div className="mt-8">
-          <button
-            type="button"
-            onClick={exportCalendar}
-            className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-white px-4 text-left shadow-[0_1px_0_#E4DED4] active:bg-sand/60"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-brand">
-              <path d={ICON_CALENDAR} />
-            </svg>
-            <span className="text-[15px] font-medium">Ajouter à mon agenda</span>
-            <span aria-hidden="true" className="ml-auto text-xl leading-none text-mute">›</span>
-          </button>
-          <p className="mt-2 px-1 text-[13px] text-mute">
-            Fichier .ics pour Google Agenda, Apple Calendrier ou Outlook : les rappels sonnent même si vous n&apos;ouvrez jamais l&apos;app.
-          </p>
-        </div>
-      )}
     </div>
   );
 }

@@ -103,7 +103,7 @@ function EmailForm() {
   );
 }
 
-function SignIn() {
+export function SignIn() {
   const { linkError } = useAuth();
   return (
     <div className="flex flex-col gap-4 pt-6">
@@ -121,7 +121,7 @@ function SignIn() {
   );
 }
 
-function ConfigError({ message }: { message: string }) {
+export function ConfigError({ message }: { message: string }) {
   return (
     <div className="flex flex-col gap-4 pt-6">
       <h1 className="font-display text-3xl leading-tight">Configuration requise</h1>
@@ -163,7 +163,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [uid]);
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-md px-5 pt-12">
       {configError && <ConfigError message={configError} />}
       {!configError && loading && <p className="text-mute">Connexion…</p>}
       {!configError && !loading && !user && <SignIn />}
@@ -175,6 +175,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         {/* Remonte les pages au changement de compte : aucun formulaire ne doit survivre à une déconnexion. */}
         <div key={user?.uid ?? "anonyme"}>{children}</div>
       </div>
-    </>
+    </div>
   );
 }

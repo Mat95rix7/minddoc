@@ -13,7 +13,7 @@ export function AccountBar() {
   return (
     <header className="mb-6 flex items-center justify-between">
       <Link
-        href="/"
+        href="/dashboard"
         aria-label="MindDoc, accueil"
         className="flex min-h-11 items-center font-display text-[32px] leading-none tracking-tight"
       >

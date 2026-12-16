@@ -1,26 +1,34 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
-import { Suspense } from "react";
 import "./globals.css";
-import { TabBar } from "@/components/TabBar";
-import { AuthProvider } from "@/components/AuthProvider";
-import { AuthGate } from "@/components/AuthGate";
-import { SerwistProvider } from "@/components/SerwistClient";
-import { PushManager } from "@/components/PushManager";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk", weight: "700" });
+import { AuthProvider } from "@/components/AuthProvider";
+import { SerwistProvider } from "@/components/SerwistClient";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+});
+
+const grotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-grotesk",
+  weight: "700",
+});
 
 export const metadata: Metadata = {
   applicationName: "MindDoc",
-  title: "MindDoc",
-  description: "Ne ratez plus jamais l'échéance d'un document d'identité de la famille.",
+  title: {
+    default: "MindDoc – Vos documents toujours sous contrôle",
+    template: "%s | MindDoc",
+  },
+  description:
+    "Centralisez les documents de votre famille, suivez leurs dates d'expiration et recevez des rappels pour anticiper les renouvellements.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "MindDoc",
   },
-  // `app/favicon.ico` est ajouté automatiquement par Next.js : ne pas le dupliquer ici.
   icons: {
     apple: "/apple-touch-icon.png",
   },
@@ -33,7 +41,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html lang="fr" className={`${inter.variable} ${grotesk.variable}`}>
       <body className="font-sans antialiased">
@@ -43,15 +55,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Aller au contenu
         </a>
-        <SerwistProvider swUrl="/serwist/sw.js" disable={process.env.NODE_ENV === "development"}>
+
+        <SerwistProvider
+          swUrl="/serwist/sw.js"
+          disable={process.env.NODE_ENV === "development"}
+        >
           <AuthProvider>
-            <main id="contenu" tabIndex={-1} className="mx-auto min-h-dvh max-w-md px-5 pb-32 pt-12">
-              <AuthGate>{children}</AuthGate>
-            </main>
-            <PushManager />
-            <Suspense fallback={null}>
-              <TabBar />
-            </Suspense>
+            {children}
           </AuthProvider>
         </SerwistProvider>
       </body>

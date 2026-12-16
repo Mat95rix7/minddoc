@@ -33,8 +33,8 @@ const csp = [
     "wss://*.firebaseio.com",
     "https://www.recaptcha.net",
     ...authOrigins,
-    isDev ? "ws://localhost:* ws://127.0.0.1:*" : "",
-    isDev || useEmulators ? "http://localhost:* http://127.0.0.1:*" : "",
+    isDev ? "ws://localhost:* ws://127.0.0.1:* ws://192.168.1.50:*" : "",
+    isDev || useEmulators ? "http://localhost:* http://127.0.0.1:* ws://192.168.1.50:*" : "",
   ].filter(Boolean).join(" "),
   [
     "frame-src 'self'",

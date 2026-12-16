@@ -70,9 +70,9 @@ export function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 export const btnPrimary =
-  "flex h-[52px] w-full items-center justify-center rounded-2xl bg-brand text-base font-semibold text-white disabled:opacity-40";
+  "flex h-[52px] w-full items-center justify-center rounded-2xl bg-brand text-base font-semibold text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed";
 export const btnOutline =
-  "flex h-[52px] w-full items-center justify-center rounded-2xl border-[1.5px] border-brand bg-white text-base font-semibold text-brand";
+  "flex h-[52px] w-full items-center justify-center rounded-2xl border-[1.5px] border-brand bg-white text-base font-semibold text-brand cursor-pointer";
 
 export function Select({
   id, label, value, onChange, children,
