@@ -12,7 +12,7 @@ export function AccountBar() {
   const initial = label.charAt(0).toUpperCase();
 
   return (
-    <header className="mb-6 flex items-center justify-between">
+    <header className="mb-4 flex items-center justify-between">
       <Link
         href="/dashboard"
         aria-label="MindDoc, accueil"

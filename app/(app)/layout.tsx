@@ -3,6 +3,7 @@ import { TabBar } from "@/components/TabBar";
 import { AuthGate } from "@/components/AuthGate";
 import { PushManager } from "@/components/PushManager";
 import { Footer } from "@/components/Footer";
+import { SwipeNav } from "@/components/SwipeNav";
 
 export default function AppLayout({
   children,
@@ -12,14 +13,16 @@ export default function AppLayout({
       <main
         id="contenu"
         tabIndex={-1}
-        className="mx-auto min-h-dvh max-w-md pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-[calc(env(safe-area-inset-top)+1rem)]"
+        className="mx-auto w-full flex flex-col min-h-dvh max-w-md pb-[calc(env(safe-area-inset-bottom)+5rem)] pt-[calc(env(safe-area-inset-top)+1rem)]"
       >
-        {children}
+        {/* {children} */}
+        <div className="flex-1">{children}</div>
         <Footer className="mt-4 py-3" />
       </main>
       <PushManager />
       <Suspense fallback={null}>
         <TabBar />
+        <SwipeNav />
       </Suspense>
     </AuthGate>
   );

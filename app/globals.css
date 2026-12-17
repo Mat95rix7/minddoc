@@ -39,3 +39,25 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 @keyframes sheetUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
+
+/* Animation de la navigation par balayage (à coller à la fin de globals.css) */
+html[data-swipe]::view-transition-old(root),
+html[data-swipe]::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+html[data-swipe="next"]::view-transition-old(root) { animation-name: swipe-out-left; }
+html[data-swipe="next"]::view-transition-new(root) { animation-name: swipe-in-right; }
+html[data-swipe="prev"]::view-transition-old(root) { animation-name: swipe-out-right; }
+html[data-swipe="prev"]::view-transition-new(root) { animation-name: swipe-in-left; }
+
+@keyframes swipe-out-left { to { transform: translateX(-100%); } }
+@keyframes swipe-in-right { from { transform: translateX(100%); } }
+@keyframes swipe-out-right { to { transform: translateX(100%); } }
+@keyframes swipe-in-left { from { transform: translateX(-100%); } }
+
+/* La TabBar reste en place : ajoutez data-tabbar sur son élément racine. */
+[data-tabbar] { view-transition-name: tabbar; }

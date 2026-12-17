@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ChangeEvent } from "react";
 import { repo } from "@/data/repo";
 import { DataError } from "@/data/errors";
 import { useAuth } from "@/components/AuthProvider";
@@ -16,8 +16,19 @@ import {
 } from "@/lib/push";
 import { btnDanger, btnOutline, btnPrimary, SectionTitle } from "@/components/ui";
 
+/* ---------- Styles et icônes ---------- */
+
 const card = "overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_#E4DED4] divide-y divide-[#EFEAE1]";
-const row = "flex min-h-14 w-full items-center justify-center gap-3 px-4 text-left active:bg-sand/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed";
+const row =
+  "flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px] font-medium active:bg-sand/60 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40";
+const help = "mt-2 px-1 text-[13px] leading-relaxed text-mute";
+
+const ICONS = {
+  download: "M12 3v12M7 10l5 5 5-5M4 20h16",
+  upload: "M12 15V3M7 8l5-5 5 5M4 20h16",
+  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+  bell: "M6 9a6 6 0 1112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9zM10 20a2 2 0 004 0",
+};
 
 const Icon = ({ d }: { d: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -26,57 +37,31 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 );
 
-const ICON_DOWNLOAD = "M12 3v12M7 10l5 5 5-5M4 20h16";
-const ICON_UPLOAD = "M12 15V3M7 8l5-5 5 5M4 20h16";
-const ICON_LOGOUT = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
-const ICON_BELL = "M6 9a6 6 0 1112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9zM10 20a2 2 0 004 0";
+function ActionRow({
+  icon, label, ...props
+}: { icon: string; label: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" className={row} {...props}>
+      <span className="text-brand"><Icon d={icon} /></span>
+      {label}
+      <span aria-hidden="true" className="ml-auto text-xl leading-none text-mute">›</span>
+    </button>
+  );
+}
 
-type PushUiStatus = PushStatus | "loading";
+/* ---------- Profil ---------- */
 
-const PUSH_LABELS: Record<PushUiStatus, string> = {
-  loading: "Vérification…",
-  enabled: "Activées sur cet appareil",
-  disabled: "Désactivées",
-  denied: "Bloquées par le navigateur",
-  unsupported: "Non prises en charge",
-  install: "À installer sur l'écran d'accueil",
-  "not-configured": "Non configurées",
-  error: "Erreur d'activation",
-};
-
-const PUSH_HELP: Record<PushUiStatus, string> = {
-  loading: "Vérification des notifications sur cet appareil…",
-  enabled: "Les rappels de documents seront envoyés sur cet appareil, même lorsque l'application est fermée.",
-  disabled:
-    "Activez les notifications pour recevoir les rappels de documents sur cet appareil, même lorsque l'application est fermée.",
-  denied:
-    "Les notifications sont bloquées pour MindDoc. Autorisez-les dans les réglages du navigateur (ou de l'application), puis revenez sur cette page.",
-  unsupported:
-    "Ce navigateur ou cet appareil ne prend pas en charge les notifications push.",
-  install:
-    "Sur iPhone et iPad, ajoutez d'abord MindDoc à l'écran d'accueil (Partager > Sur l'écran d'accueil), puis ouvrez l'application depuis son icône pour activer les notifications.",
-  "not-configured":
-    "Les notifications ne sont pas configurées dans cette version : NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID et NEXT_PUBLIC_FIREBASE_VAPID_KEY doivent être définies sur Vercel (environnement Production), puis l'application doit être redéployée.",
-  error:
-    "Impossible d'activer les notifications pour le moment. Vérifiez votre connexion puis réessayez.",
-};
-
-const pushCanToggle = (status: PushUiStatus) =>
-  status === "enabled" || status === "disabled" || status === "error";
-
-const Chevron = () => (
-  <span aria-hidden="true" className="ml-auto shrink-0 text-xl leading-none text-mute">›</span>
-);
-
-function ProfileCard({
-  uid, name, custom, email, photoURL, onSignOut,
-}: {
-  uid: string; name: string; custom: string; email: string; photoURL?: string | null; onSignOut: () => void;
-}) {
+function ProfileCard() {
+  const { user, signOut } = useAuth();
+  const { name, custom } = useDisplayName();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [saved, setSaved] = useState<"idle" | "ok" | "error">("idle");
-  const initial = (name || email || "?").charAt(0).toUpperCase();
+
+  if (!user) return null;
+
+  const email = user.email ?? "Compte Google";
+  const initial = (name || email).charAt(0).toUpperCase();
 
   const startEdit = () => {
     setDraft(custom);
@@ -84,13 +69,23 @@ function ProfileCard({
     setEditing(true);
   };
 
+  // Affichage immédiat : on n'attend pas le serveur, pour rester utilisable hors ligne.
+  const save = () => {
+    setSaved("ok");
+    setEditing(false);
+    setDisplayName(user.uid, draft).catch((error) => {
+      console.error("[profil] enregistrement du nom", error);
+      setSaved("error");
+    });
+  };
+
   return (
     <>
       <div className={card}>
         <div className="flex items-center gap-4 p-4">
-          {photoURL ? (
+          {user.photoURL ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoURL} alt="" referrerPolicy="no-referrer" className="h-14 w-14 rounded-full ring-1 ring-black/5" />
+            <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="h-14 w-14 rounded-full ring-1 ring-black/5" />
           ) : (
             <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-brand/10 font-display text-xl text-brand">
               {initial}
@@ -101,7 +96,7 @@ function ProfileCard({
             <p className="truncate text-[13px] text-mute">{email}</p>
           </div>
           {!editing && (
-            <button type="button" onClick={startEdit} className="min-h-11 shrink-0 px-1 text-[13px] font-semibold text-brand cursor-pointer">
+            <button type="button" onClick={startEdit} className="min-h-11 shrink-0 cursor-pointer px-1 text-[13px] font-semibold text-brand">
               Modifier
             </button>
           )}
@@ -112,12 +107,7 @@ function ProfileCard({
             className="p-4"
             onSubmit={(e) => {
               e.preventDefault();
-              setSaved("ok");
-              setEditing(false);
-              setDisplayName(uid, draft).catch((error) => {
-                console.error("[profil] enregistrement du nom", error);
-                setSaved("error");
-              });
+              save();
             }}
           >
             <label htmlFor="dn" className="text-[13px] font-semibold">Nom affiché</label>
@@ -138,8 +128,8 @@ function ProfileCard({
           </form>
         )}
 
-        <button type="button" className={`${row} text-[15px] font-medium bg-amber-100 cursor-pointer`} onClick={onSignOut}>
-          <span className="text-mute"><Icon d={ICON_LOGOUT} /></span>
+        <button type="button" className={`${row} justify-center bg-amber-100`} onClick={() => signOut()}>
+          <span className="text-mute"><Icon d={ICONS.logout} /></span>
           Se déconnecter
         </button>
       </div>
@@ -158,84 +148,161 @@ function ProfileCard({
   );
 }
 
-const failure = (error: unknown, fallback: string) =>
-  error instanceof DataError ? error.message : fallback;
+/* ---------- Notifications ---------- */
 
-export default function Settings() {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [backupStatus, setBackupStatus] = useState<FeedbackStatus>(null);
-  const [clearStatus, setClearStatus] = useState<FeedbackStatus>(null);
-  const [busy, setBusy] = useState<"export" | "import" | "clear" | null>(null);
-  const [pushStatus, setPushStatus] = useState<PushUiStatus>("loading");
-  const [pushBusy, setPushBusy] = useState(false);
-  const [pushFeedback, setPushFeedback] = useState<FeedbackStatus>(null);
-  const { user, signOut } = useAuth();
+type PushUiStatus = PushStatus | "loading";
+
+const PUSH: Record<PushUiStatus, { label: string; help: string }> = {
+  loading: {
+    label: "Vérification…",
+    help: "Vérification des notifications sur cet appareil…",
+  },
+  enabled: {
+    label: "Activées sur cet appareil",
+    help: "Les rappels de documents seront envoyés sur cet appareil, même lorsque l'application est fermée.",
+  },
+  disabled: {
+    label: "Désactivées",
+    help: "Activez les notifications pour recevoir les rappels de documents sur cet appareil, même lorsque l'application est fermée.",
+  },
+  denied: {
+    label: "Bloquées par le navigateur",
+    help: "Les notifications sont bloquées pour MindDoc. Autorisez-les dans les réglages du navigateur (ou de l'application), puis revenez sur cette page.",
+  },
+  unsupported: {
+    label: "Non prises en charge",
+    help: "Ce navigateur ou cet appareil ne prend pas en charge les notifications push.",
+  },
+  install: {
+    label: "À installer sur l'écran d'accueil",
+    help: "Sur iPhone et iPad, ajoutez d'abord MindDoc à l'écran d'accueil (Partager > Sur l'écran d'accueil), puis ouvrez l'application depuis son icône pour activer les notifications.",
+  },
+  "not-configured": {
+    label: "Non configurées",
+    help: "Les notifications ne sont pas configurées dans cette version : NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID et NEXT_PUBLIC_FIREBASE_VAPID_KEY doivent être définies sur Vercel (environnement Production), puis l'application doit être redéployée.",
+  },
+  error: {
+    label: "Erreur d'activation",
+    help: "Impossible d'activer les notifications pour le moment. Vérifiez votre connexion puis réessayez.",
+  },
+};
+
+const ACTIVATION_ERROR = "Impossible d'activer les notifications. Vérifiez votre connexion puis réessayez.";
+
+const TOGGLE_FEEDBACK: Partial<Record<PushStatus, FeedbackStatus>> = {
+  enabled: { kind: "success", text: "Notifications activées sur cet appareil." },
+  disabled: { kind: "info", text: "Autorisation non accordée : notifications désactivées." },
+  denied: { kind: "error", text: "Notifications bloquées. Autorisez-les dans les réglages du navigateur puis réessayez." },
+  error: { kind: "error", text: ACTIVATION_ERROR },
+};
+
+function NotificationsSection() {
+  const { user } = useAuth();
   const uid = user?.uid;
-  const { name, custom } = useDisplayName();
-  const { confirm, dialog } = useConfirm();
-  const disabled = busy !== null;
+  const [status, setStatus] = useState<PushUiStatus>("loading");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<FeedbackStatus>(null);
 
+  const enabled = status === "enabled";
+  const canToggle = enabled || status === "disabled" || status === "error";
   const isOwner =
-  process.env.NODE_ENV !== "production" || (!!uid && uid === process.env.NEXT_PUBLIC_ADMIN_UID);
+    process.env.NODE_ENV !== "production" || (!!uid && uid === process.env.NEXT_PUBLIC_ADMIN_UID);
 
   useEffect(() => {
     if (!uid) return;
     let cancelled = false;
     getPushStatus(uid)
-      .then((status) => {
-        if (!cancelled) setPushStatus(status);
+      .then((next) => {
+        if (!cancelled) setStatus(next);
       })
       .catch((error) => {
         console.warn("[push] statut indisponible", error);
-        if (!cancelled) setPushStatus("error");
+        if (!cancelled) setStatus("error");
       });
     return () => {
       cancelled = true;
     };
   }, [uid]);
 
-  async function onTogglePush() {
-    if (!uid || pushBusy || !pushCanToggle(pushStatus)) return;
-    setPushBusy(true);
-    setPushFeedback(null);
+  async function toggle() {
+    if (!uid || busy || !canToggle) return;
+    setBusy(true);
+    setFeedback(null);
     try {
-      if (pushStatus === "enabled") {
+      if (enabled) {
         await disablePush(uid);
-        setPushStatus("disabled");
-        setPushFeedback({ kind: "success", text: "Notifications désactivées sur cet appareil." });
-        return;
+        setStatus("disabled");
+        setFeedback({ kind: "success", text: "Notifications désactivées sur cet appareil." });
+      } else {
+        const next = await enablePush(uid);
+        setStatus(next);
+        setFeedback(TOGGLE_FEEDBACK[next] ?? null);
       }
-      const next = await enablePush(uid);
-      setPushStatus(next);
-      if (next === "enabled") {
-        setPushFeedback({ kind: "success", text: "Notifications activées sur cet appareil." });
-      } else if (next === "denied") {
-        setPushFeedback({
-          kind: "error",
-          text: "Notifications bloquées. Autorisez-les dans les réglages du navigateur puis réessayez.",
-        });
-      } else if (next === "disabled") {
-        setPushFeedback({ kind: "info", text: "Autorisation non accordée : notifications désactivées." });
-      } else if (next === "error") {
-        setPushFeedback({
-          kind: "error",
-          text: "Impossible d'activer les notifications. Vérifiez votre connexion puis réessayez.",
-        });
-      }
+    } catch (error) {
+      console.warn("[push] changement impossible", error);
+      setFeedback({
+        kind: "error",
+        text: enabled ? "Impossible de désactiver les notifications. Réessayez." : ACTIVATION_ERROR,
+      });
     } finally {
-      setPushBusy(false);
+      setBusy(false);
     }
   }
 
-  async function onTestPush() {
-    setPushFeedback(null);
+  async function test() {
+    setFeedback(null);
     const ok = await sendTestNotification();
-    setPushFeedback(
+    setFeedback(
       ok
         ? { kind: "success", text: "Notification de test envoyée." }
         : { kind: "error", text: "Impossible d'afficher la notification de test sur cet appareil." },
     );
   }
+
+  return (
+    <section>
+      <SectionTitle>Notifications</SectionTitle>
+      <div className={card}>
+        <button type="button" className={row} onClick={toggle} disabled={busy || !canToggle} aria-pressed={enabled}>
+          <span className={enabled ? "text-brand" : "text-mute"}><Icon d={ICONS.bell} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block">Notifications</span>
+            <span className="block text-[13px] font-normal text-mute">
+              {busy ? "Mise à jour…" : PUSH[status].label}
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${enabled ? "bg-brand" : "bg-[#D8D2C7]"}`}
+          >
+            <span className={`h-5 w-5 rounded-full bg-white shadow transition ${enabled ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+          </span>
+        </button>
+        {enabled && isOwner && (
+          <ActionRow icon={ICONS.bell} label="Envoyer une notification de test" onClick={test} disabled={busy} />
+        )}
+      </div>
+      <p className={help}>{PUSH[status].help}</p>
+      <div className="mt-2">
+        <Feedback status={feedback} onDismiss={() => setFeedback(null)} />
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Sauvegarde et suppression ---------- */
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const failure = (error: unknown, fallback: string) =>
+  error instanceof DataError ? error.message : fallback;
+
+function DataSection() {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<"export" | "import" | "clear" | null>(null);
+  const [backupStatus, setBackupStatus] = useState<FeedbackStatus>(null);
+  const [clearStatus, setClearStatus] = useState<FeedbackStatus>(null);
+  const { confirm, dialog } = useConfirm();
+  const disabled = busy !== null;
 
   async function onExport() {
     setBusy("export");
@@ -250,30 +317,26 @@ export default function Settings() {
     }
   }
 
-  async function onImport(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onImport(e: ChangeEvent<HTMLInputElement>) {
     const input = e.currentTarget; // à capturer avant tout await
     const file = input.files?.[0];
     if (!file) return;
-    const ok = await confirm({
-      title: "Importer cette sauvegarde ?",
-      message: "Toutes les données actuelles seront remplacées par celles du fichier.",
-      confirmLabel: "Remplacer",
-    });
-    if (!ok) {
-      input.value = "";
-      return;
-    }
 
-    setBusy("import");
-    setClearStatus(null);
-    setBackupStatus({ kind: "info", text: "Import en cours…" });
     try {
-      const result = await repo.importAll(await file.text());
-      const people = `personne${result.people === 1 ? "" : "s"}`;
-      const documents = `document${result.documents === 1 ? "" : "s"}`;
+      const ok = await confirm({
+        title: "Importer cette sauvegarde ?",
+        message: "Toutes les données actuelles seront remplacées par celles du fichier.",
+        confirmLabel: "Remplacer",
+      });
+      if (!ok) return;
+
+      setBusy("import");
+      setClearStatus(null);
+      setBackupStatus({ kind: "info", text: "Import en cours…" });
+      const { people, documents } = await repo.importAll(await file.text());
       setBackupStatus({
         kind: "success",
-        text: `Import réussi : ${result.people} ${people} et ${result.documents} ${documents}.`,
+        text: `Import réussi : ${plural(people, "personne")} et ${plural(documents, "document")}.`,
       });
     } catch (error) {
       setBackupStatus({
@@ -285,7 +348,7 @@ export default function Settings() {
       });
     } finally {
       setBusy(null);
-      input.value = "";
+      input.value = ""; // permet de rechoisir le même fichier
     }
   }
 
@@ -296,6 +359,7 @@ export default function Settings() {
       confirmLabel: "Tout supprimer",
     });
     if (!ok) return;
+
     setBusy("clear");
     setBackupStatus(null);
     setClearStatus({ kind: "info", text: "Suppression en cours…" });
@@ -313,89 +377,25 @@ export default function Settings() {
   }
 
   return (
-    <div>
-      <h1 className="font-display text-3xl leading-tight">Réglages</h1>
-
-      <div className="mt-5">
-        {user && (
-          <ProfileCard
-            key={user.uid}
-            uid={user.uid}
-            name={name}
-            custom={custom}
-            email={user.email ?? "Compte Google"}
-            photoURL={user.photoURL}
-            onSignOut={() => signOut()}
-          />
-        )}
-      </div>
-
-      <SectionTitle>Notifications</SectionTitle>
-      <div className={card}>
-        <button
-          type="button"
-          className={`${row} text-[15px] font-medium`}
-          onClick={onTogglePush}
-          disabled={pushBusy || !pushCanToggle(pushStatus)}
-          aria-pressed={pushStatus === "enabled"}
-        >
-          <span className={pushStatus === "enabled" ? "text-brand" : "text-mute"}>
-            <Icon d={ICON_BELL} />
-          </span>
-          <span className="min-w-0 flex-1 text-left">
-            <span className="block">Notifications</span>
-            <span className="block text-[13px] font-normal text-mute">
-              {pushBusy ? "Mise à jour…" : PUSH_LABELS[pushStatus]}
-            </span>
-          </span>
-          <span
-            aria-hidden="true"
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-              pushStatus === "enabled" ? "bg-brand" : "bg-[#D8D2C7]"
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${
-                pushStatus === "enabled" ? "translate-x-[22px]" : "translate-x-0.5"
-              }`}
-            />
-          </span>
-        </button>
-        {pushStatus === "enabled" && isOwner && (
-          <button type="button" className={row} onClick={onTestPush} disabled={pushBusy}>
-            <span className="text-brand">
-              <Icon d={ICON_BELL} />
-            </span>
-            <span className="text-[15px] font-medium">Envoyer une notification de test</span>
-            <Chevron />
-          </button>
-        )}
-      </div>
-      <p className="mt-2 px-1 text-[13px] leading-relaxed text-mute">{PUSH_HELP[pushStatus]}</p>
-      <div className="mt-2">
-        <Feedback status={pushFeedback} onDismiss={() => setPushFeedback(null)} />
-      </div>
-
+    <section>
       <SectionTitle>Sauvegarde</SectionTitle>
       <div className={card}>
-        <button type="button" className={row} disabled={disabled} onClick={onExport}>
-          <span className="text-brand"><Icon d={ICON_DOWNLOAD} /></span>
-          <span className="text-[15px] font-medium">
-            {busy === "export" ? "Export en cours…" : "Exporter mes données"}
-          </span>
-          <Chevron />
-        </button>
-        <button type="button" className={row} disabled={disabled} onClick={() => fileRef.current?.click()}>
-          <span className="text-brand"><Icon d={ICON_UPLOAD} /></span>
-          <span className="text-[15px] font-medium">
-            {busy === "import" ? "Import en cours…" : "Importer une sauvegarde"}
-          </span>
-          <Chevron />
-        </button>
+        <ActionRow
+          icon={ICONS.download}
+          label={busy === "export" ? "Export en cours…" : "Exporter mes données"}
+          disabled={disabled}
+          onClick={onExport}
+        />
+        <ActionRow
+          icon={ICONS.upload}
+          label={busy === "import" ? "Import en cours…" : "Importer une sauvegarde"}
+          disabled={disabled}
+          onClick={() => fileRef.current?.click()}
+        />
       </div>
       <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={onImport}
         aria-label="Fichier de sauvegarde" />
-      <p className="mt-2 px-1 text-[13px] text-mute">
+      <p className={help}>
         Vos données sont synchronisées et disponibles hors ligne. Un export (.json) sert de copie de secours.
       </p>
       <div className="mt-2">
@@ -403,13 +403,7 @@ export default function Settings() {
       </div>
 
       <div className="mt-8 flex justify-center">
-        <button
-          type="button"
-          onClick={onClear}
-          disabled={disabled}
-          className={`${btnDanger} disabled:opacity-40`}
-          // className="min-h-11 px-4 text-sm font-semibold text-[#9A1F17] disabled:opacity-40"
-        >
+        <button type="button" onClick={onClear} disabled={disabled} className={`${btnDanger} disabled:opacity-40`}>
           {busy === "clear" ? "Suppression en cours…" : "Tout supprimer"}
         </button>
       </div>
@@ -417,11 +411,31 @@ export default function Settings() {
         <Feedback status={clearStatus} onDismiss={() => setClearStatus(null)} />
       </div>
 
+      {dialog}
+    </section>
+  );
+}
+
+/* ---------- Page ---------- */
+
+export default function Settings() {
+  const { user } = useAuth();
+
+  return (
+    <div>
+      <h1 className="font-display text-3xl leading-tight">Réglages</h1>
+
+      <div className="mt-5">
+        {/* key : l'état du profil est réinitialisé si le compte change */}
+        <ProfileCard key={user?.uid} />
+      </div>
+
+      <NotificationsSection />
+      <DataSection />
+
       <p className="mt-6 px-4 pb-4 text-center text-xs leading-relaxed text-mute">
         MindDoc ne stocke jamais les numéros de vos documents, seulement le type, la personne et les dates.
       </p>
-
-      {dialog}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export function TabBar() {
   const { user } = useAuth();
   if (!user) return null;
   return (
-    <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-10 px-4 pb-[max(env(safe-area-inset-bottom),12px)]">
+    <nav data-tabbar aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-10 px-4 pb-[max(env(safe-area-inset-bottom),12px)]">
       <ul className="mx-auto flex max-w-md rounded-[20px] bg-white p-1.5 shadow-[0_4px_24px_rgba(27,42,40,.12)]">
         {TABS.map((t) => {
           const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
