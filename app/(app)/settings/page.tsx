@@ -92,7 +92,7 @@ function ProfileCard() {
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-xl leading-tight">{name || "Mon compte"}</p>
+            <p className="truncate font-display text-xl leading-tight text-shadow-brand">{name || "Mon compte"}</p>
             <p className="truncate text-[13px] text-mute">{email}</p>
           </div>
           {!editing && (
