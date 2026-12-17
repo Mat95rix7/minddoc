@@ -365,7 +365,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [configError, loading, user, router]);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pt-8">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pt-8 px-5">
       {configError ? (
         <ConfigError message={configError} />
       ) : (
