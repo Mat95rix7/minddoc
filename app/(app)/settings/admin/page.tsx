@@ -26,12 +26,12 @@ function time(iso: string | null | undefined) {
 
 function isActive(iso: string | null | undefined, now: number) {
   const t = time(iso);
-  return t > 0 && now - t < WEEK;
+  return now > 0 && t > 0 && now - t < WEEK;
 }
 
 function ago(iso: string | null | undefined, now: number) {
   const timestamp = time(iso);
-  if (!timestamp) return null;
+  if (!timestamp || !now) return null;
 
   const days = Math.floor((now - timestamp) / DAY);
 
@@ -116,11 +116,11 @@ function Stat({
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EEF3EC] text-[#456C4B]">
           <Icon name={icon} className="h-[18px] w-[18px]" />
         </span>
-        <p className="min-w-0 truncate font-display text-2xl font-semibold leading-none tracking-tight text-brand tabular-nums">
+        <p className="min-w-0 truncate font-display text-2xl font-semibold leading-none tracking-tight text-[#263B2C] tabular-nums">
           {value.toLocaleString("fr-FR")}
         </p>
       </div>
-      <p className="mt-2.5 truncate text-xs text-center text-[#85877F]">{label}</p>
+      <p className="mt-2.5 truncate text-xs text-[#85877F]">{label}</p>
     </div>
   );
 }
@@ -202,7 +202,8 @@ export default function AdminPage() {
 
   const [status, setStatus] = useState<Status>("loading");
   const [users, setUsers] = useState<AdminUser[] | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  // 0 tant que les données ne sont pas chargées : évite Date.now() au prérendu.
+  const [now, setNow] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("documents");
