@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ChangeEvent } from "react";
 import { repo } from "@/data/repo";
 import { DataError } from "@/data/errors";
@@ -28,6 +29,7 @@ const ICONS = {
   upload: "M12 15V3M7 8l5-5 5 5M4 20h16",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
   bell: "M6 9a6 6 0 1112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9zM10 20a2 2 0 004 0",
+  chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
 };
 
 const Icon = ({ d }: { d: string }) => (
@@ -37,6 +39,10 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 );
 
+const Chevron = () => (
+  <span aria-hidden="true" className="ml-auto text-xl leading-none text-mute">›</span>
+);
+
 function ActionRow({
   icon, label, ...props
 }: { icon: string; label: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -44,7 +50,7 @@ function ActionRow({
     <button type="button" className={row} {...props}>
       <span className="text-brand"><Icon d={icon} /></span>
       {label}
-      <span aria-hidden="true" className="ml-auto text-xl leading-none text-mute">›</span>
+      <Chevron />
     </button>
   );
 }
@@ -148,6 +154,32 @@ function ProfileCard() {
   );
 }
 
+/* ---------- Administration (propriétaire) ---------- */
+
+function useIsAdmin() {
+  const { user } = useAuth();
+  const adminUid = process.env.NEXT_PUBLIC_ADMIN_UID;
+  return !!user && !!adminUid && user.uid === adminUid;
+}
+
+function AdminSection() {
+  const isAdmin = useIsAdmin();
+  if (!isAdmin) return null;
+
+  return (
+    <section>
+      <SectionTitle>Administration</SectionTitle>
+      <div className={card}>
+        <Link href="/settings/admin" className={row}>
+          <span className="text-brand"><Icon d={ICONS.chart} /></span>
+          Tableau de bord
+          <Chevron />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- Notifications ---------- */
 
 type PushUiStatus = PushStatus | "loading";
@@ -199,14 +231,14 @@ const TOGGLE_FEEDBACK: Partial<Record<PushStatus, FeedbackStatus>> = {
 function NotificationsSection() {
   const { user } = useAuth();
   const uid = user?.uid;
+  const isAdmin = useIsAdmin();
   const [status, setStatus] = useState<PushUiStatus>("loading");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackStatus>(null);
 
   const enabled = status === "enabled";
   const canToggle = enabled || status === "disabled" || status === "error";
-  const isOwner =
-    process.env.NODE_ENV !== "production" || (!!uid && uid === process.env.NEXT_PUBLIC_ADMIN_UID);
+  const isOwner = process.env.NODE_ENV !== "production" || isAdmin;
 
   useEffect(() => {
     if (!uid) return;
@@ -431,6 +463,7 @@ export default function Settings() {
       </div>
 
       <NotificationsSection />
+      <AdminSection />
       <DataSection />
 
       <p className="mt-6 px-4 pb-4 text-center text-xs leading-relaxed text-mute">
