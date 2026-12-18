@@ -112,15 +112,15 @@ function Stat({
 }) {
   return (
     <div className="p-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-center gap-4">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EEF3EC] text-[#456C4B]">
-          <Icon name={icon} className="h-[18px] w-[18px]" />
+          <Icon name={icon} className="h-4.5 w-4.5" />
         </span>
         <p className="min-w-0 truncate font-display text-2xl font-semibold leading-none tracking-tight text-brand tabular-nums">
           {value.toLocaleString("fr-FR")}
         </p>
       </div>
-      <p className="mt-2.5 truncate text-xs text-[#85877F]">{label}</p>
+      <p className="mt-2.5 truncate text-xs text-center text-[#85877F]">{label}</p>
     </div>
   );
 }
@@ -363,11 +363,13 @@ export default function AdminPage() {
         <>
           {/* Chiffres clés */}
           <section aria-label="Chiffres clés" className="mt-5">
-            <div className="grid grid-cols-2 divide-x divide-y divide-[#F0EEE8] overflow-hidden rounded-2xl border border-[#EDEAE3] bg-white sm:grid-cols-4 sm:divide-y-0">
+            <div className="grid grid-cols-2 divide-x-2 divide-y-2 divide-[#F0EEE8] overflow-hidden rounded-2xl border border-[#EDEAE3] bg-white sm:grid-cols-4 sm:divide-y-0">
               <Stat label="Comptes" value={stats.accounts} icon="users" />
-              <Stat label="Documents" value={stats.docs} icon="file" />
-              <Stat label="Personnes" value={stats.people} icon="people" />
               <Stat label="Actifs (7 j)" value={stats.active} icon="activity" />
+              <Stat label="Personnes" value={stats.people} icon="people" />
+              <Stat label="Documents" value={stats.docs} icon="file" />
+              
+              
             </div>
           </section>
 
