@@ -116,7 +116,7 @@ function Stat({
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EEF3EC] text-[#456C4B]">
           <Icon name={icon} className="h-[18px] w-[18px]" />
         </span>
-        <p className="min-w-0 truncate font-display text-2xl font-semibold leading-none tracking-tight text-[#263B2C] tabular-nums">
+        <p className="min-w-0 truncate font-display text-2xl font-semibold leading-none tracking-tight text-brand tabular-nums">
           {value.toLocaleString("fr-FR")}
         </p>
       </div>
