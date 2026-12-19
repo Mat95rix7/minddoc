@@ -1,0 +1,15 @@
+
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.minddoc.app",
+      "sha256_cert_fingerprints": [
+        "2F:E9:45:B2:52:F8:95:E9:28:7E:02:25:E0:BA:44:48:3B:9A:14:84:ED:0B:AC:BD:8F:53:66:3E:86:A3:B9:18"
+      ]
+    }
+  }
+]
