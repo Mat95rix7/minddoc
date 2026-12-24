@@ -18,6 +18,9 @@ const DAY = 86_400_000;
 const WEEK = 7 * DAY;
 const PAGE_SIZE = 30;
 
+// Gardé en mémoire tant que l'onglet n'est pas rechargé.
+let cache: { uid: string; users: AdminUser[]; now: number } | null = null;
+
 function time(iso: string | null | undefined) {
   if (!iso) return 0;
   const value = new Date(iso).getTime();
@@ -214,6 +217,13 @@ export default function AdminPage() {
 
     setRefreshing(true);
 
+    // Affiche tout de suite les dernières données connues.
+    if (cache?.uid === user.uid) {
+      setUsers(cache.users);
+      setNow(cache.now);
+      setStatus("ready");
+    }
+
     try {
       const token = await user.getIdToken();
 
@@ -223,6 +233,7 @@ export default function AdminPage() {
       });
 
       if (res.status === 401 || res.status === 403) {
+        cache = null;
         setStatus("forbidden");
         return;
       }
@@ -233,8 +244,9 @@ export default function AdminPage() {
 
       if (!Array.isArray(data.users)) throw new Error("Réponse invalide");
 
-      setUsers(data.users);
-      setNow(Date.now());
+      cache = { uid: user.uid, users: data.users, now: Date.now() };
+      setUsers(cache.users);
+      setNow(cache.now);
       setStatus("ready");
     } catch {
       // On conserve les données déjà affichées si une actualisation échoue.
@@ -368,8 +380,6 @@ export default function AdminPage() {
               <Stat label="Actifs (7 j)" value={stats.active} icon="activity" />
               <Stat label="Personnes" value={stats.people} icon="people" />
               <Stat label="Documents" value={stats.docs} icon="file" />
-              
-              
             </div>
           </section>
 
