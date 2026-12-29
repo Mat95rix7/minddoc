@@ -15,19 +15,18 @@ function DocumentDetail() {
   const today = useToday();
   const [editing, setEditing] = useState(false);
   const [date, setDate] = useState("");
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-  const close = () => setEditing(false);
-  const onPageShow = (e: PageTransitionEvent) => {
-    if (e.persisted) close(); // retour depuis le cache navigateur (bfcache)
-  };
-  window.addEventListener("pageshow", onPageShow);
-  return () => {
-    window.removeEventListener("pageshow", onPageShow);
-    close(); // page démontée ou mise en veille par Next
-  };
-}, []);
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setEditing(false); // retour depuis le cache navigateur (bfcache)
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, []);
 
   if (!docs || !people || !today) return <p className="text-mute">Chargement…</p>;
 
@@ -110,7 +109,7 @@ function DocumentDetail() {
             <button type="button" onClick={() => setEditing(false)} className={btnOutline}>
               Annuler
             </button>
-            <button type="button" onClick={save} disabled={saving || !date} className={btnPrimary}>
+            <button type="button" onClick={save} disabled={!date} className={btnPrimary}>
               Enregistrer
             </button>
           </div>

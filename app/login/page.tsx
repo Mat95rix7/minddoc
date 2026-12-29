@@ -51,7 +51,7 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-mute">
           <Link href="/" className="font-semibold text-brand hover:underline">
-            ← Retour à l'accueil
+            ← Retour à l&apos;accueil
           </Link>
         </p>
       </div>

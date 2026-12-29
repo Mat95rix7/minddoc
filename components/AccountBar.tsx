@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useDisplayName } from "@/data/hooks";
 import { useAuth } from "./AuthProvider";
-import Image from "next/image";
 
 /** En-tête minimal : wordmark à gauche, avatar du compte à droite. */
 export function AccountBar() {

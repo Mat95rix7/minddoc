@@ -212,41 +212,42 @@ export default function AdminPage() {
   const [sort, setSort] = useState<Sort>("documents");
   const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const load = useCallback(async () => {
-    if (!user) return;
+  const fetchUsers = useCallback(async (currentUser: NonNullable<typeof user>) => {
+    const token = await currentUser.getIdToken();
 
-    setRefreshing(true);
+    const res = await fetch("/api/admin/users", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
 
-    // Affiche tout de suite les dernières données connues.
-    if (cache?.uid === user.uid) {
-      setUsers(cache.users);
-      setNow(cache.now);
-      setStatus("ready");
+    if (res.status === 401 || res.status === 403) {
+      cache = null;
+      return { kind: "forbidden" as const };
     }
 
+    if (!res.ok) throw new Error("Réponse invalide");
+
+    const data = (await res.json()) as { users?: AdminUser[] };
+
+    if (!Array.isArray(data.users)) throw new Error("Réponse invalide");
+
+    const snapshot = { uid: currentUser.uid, users: data.users, now: Date.now() };
+    cache = snapshot;
+    return { kind: "ok" as const, snapshot };
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!user) return;
+    setRefreshing(true);
+
     try {
-      const token = await user.getIdToken();
-
-      const res = await fetch("/api/admin/users", {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-      });
-
-      if (res.status === 401 || res.status === 403) {
-        cache = null;
+      const result = await fetchUsers(user);
+      if (result.kind === "forbidden") {
         setStatus("forbidden");
         return;
       }
-
-      if (!res.ok) throw new Error("Réponse invalide");
-
-      const data = (await res.json()) as { users?: AdminUser[] };
-
-      if (!Array.isArray(data.users)) throw new Error("Réponse invalide");
-
-      cache = { uid: user.uid, users: data.users, now: Date.now() };
-      setUsers(cache.users);
-      setNow(cache.now);
+      setUsers(result.snapshot.users);
+      setNow(result.snapshot.now);
       setStatus("ready");
     } catch {
       // On conserve les données déjà affichées si une actualisation échoue.
@@ -254,11 +255,46 @@ export default function AdminPage() {
     } finally {
       setRefreshing(false);
     }
-  }, [user]);
+  }, [user, fetchUsers]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!user) return;
+
+    let cancelled = false;
+    const cached = cache?.uid === user.uid ? cache : null;
+
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      setRefreshing(true);
+      if (cached) {
+        setUsers(cached.users);
+        setNow(cached.now);
+        setStatus("ready");
+      }
+    });
+
+    fetchUsers(user)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.kind === "forbidden") {
+          setStatus("forbidden");
+          return;
+        }
+        setUsers(result.snapshot.users);
+        setNow(result.snapshot.now);
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setStatus("error");
+      })
+      .finally(() => {
+        if (!cancelled) setRefreshing(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, fetchUsers]);
 
   const stats = useMemo(() => {
     if (!users) return null;
@@ -329,7 +365,7 @@ export default function AdminPage() {
 
         <button
           type="button"
-          onClick={() => void load()}
+          onClick={() => void refresh()}
           disabled={refreshing}
           aria-label={refreshing ? "Actualisation en cours" : "Actualiser"}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#E6E5DE] bg-white text-[#526653] shadow-sm transition-colors hover:border-[#B9C9B6] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#829A7D]/30 disabled:opacity-60"
@@ -362,7 +398,7 @@ export default function AdminPage() {
           </div>
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => void refresh()}
             disabled={refreshing}
             className="min-h-11 shrink-0 rounded-xl bg-[#963E32] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#963E32]/25 disabled:opacity-50"
           >

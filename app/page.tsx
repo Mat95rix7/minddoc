@@ -65,9 +65,9 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-7 max-w-xl text-lg leading-8 text-mute">
-              Carte d'identité, passeport, permis de conduire…
+              Carte d&apos;identité, passeport, permis de conduire…
               MindDoc vous aide à centraliser les documents de votre famille,
-              suivre leurs dates d'expiration et anticiper les renouvellements.
+              suivre leurs dates d&apos;expiration et anticiper les renouvellements.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
@@ -185,7 +185,7 @@ export default function HomePage() {
                 Votre quotidien simplifié
               </span>
               <h2 className="mt-4 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                Ne laissez plus une date d'expiration vous surprendre.
+                Ne laissez plus une date d&apos;expiration vous surprendre.
               </h2>
               <p className="mt-5 text-lg leading-8 text-mute">
                 MindDoc vous donne une vision claire des documents de votre
@@ -224,7 +224,7 @@ export default function HomePage() {
               </h2>
               <p className="mt-5 leading-7 text-white/65">
                 MindDoc suit les informations nécessaires à la gestion des
-                échéances. Aucun numéro de document n'est nécessaire pour
+                échéances. Aucun numéro de document n&apos;est nécessaire pour
                 utiliser le service.
               </p>
             </div>
