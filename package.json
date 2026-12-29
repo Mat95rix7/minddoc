@@ -39,5 +39,11 @@
   },
   "overrides": {
     "jose": "^5.9.6"
+  },
+  "allowScripts": {
+    "@firebase/util@1.15.4": true,
+    "@swc/core@1.16.13": true,
+    "esbuild@0.28.2": true,
+    "protobufjs@7.6.6": true
   }
 }
